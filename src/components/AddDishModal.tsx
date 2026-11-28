@@ -535,9 +535,11 @@ export default function AddDishModal({
     setYelpMatches([]);
 
     try {
-      const coords = city ? null : await getBestEffortCoordinates();
+      const location = customRestaurantAddress.trim();
+      const searchCity = city || (!searchCoords ? location : "");
+      const coords = searchCity ? null : await getBestEffortCoordinates();
       const params = new URLSearchParams({ q: query });
-      if (city) params.set("city", city);
+      if (searchCity) params.set("city", searchCity);
       if (coords) {
         params.set("lat", String(coords.latitude));
         params.set("lng", String(coords.longitude));
@@ -901,13 +903,13 @@ export default function AddDishModal({
                   <button
                     type="button"
                     onClick={searchYelpRestaurants}
-                    disabled={yelpLoading}
+                    disabled={yelpLoading || locationLoading}
                     className="px-3.5 py-2 text-xs font-semibold rounded-md border border-[#d6d3d1] text-[#3e2723] hover:bg-[#f7f7f5] disabled:opacity-60"
                   >
                     {yelpLoading ? "Searching..." : "Find Restaurant"}
                   </button>
                   <span className="text-xs text-[#78716c]">
-                    For distant restaurants, enter name, city, country.
+                    {searchCoords ? "Searching near your current location." : customRestaurantAddress.trim() ? "Searching using the location below." : "Uses your current location when available."} For distant restaurants, enter name, city, country.
                   </span>
                 </div>
                 {selectedYelpMatch && (
@@ -975,7 +977,7 @@ export default function AddDishModal({
                 <input
                   type="text"
                   value={customRestaurantAddress}
-                  onChange={(e) => setCustomRestaurantAddress(e.target.value)}
+                  onChange={(e) => { setCustomRestaurantAddress(e.target.value); setSearchCoords(null); }}
                   placeholder="Location (optional)"
                   className="w-full px-4 py-3.5 bg-white border-2 border-[#e7e5e4] rounded-2xl focus:border-[#14b8a6] focus:ring-4 focus:ring-[#14b8a6]/20 outline-none transition-all text-[#3e2723] placeholder:text-[#a8a29e]"
                 />
