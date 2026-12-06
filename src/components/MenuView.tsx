@@ -4,7 +4,6 @@ import { useState } from "react";
 import { Dish, Restaurant } from "@/data/dishes";
 import StarRating from "./StarRating";
 import RotatableImage from "./RotatableImage";
-import WishFavoriteControls from "./WishFavoriteControls";
 
 interface MenuViewProps {
   dishes: Dish[];
@@ -44,9 +43,6 @@ function sortCategories(categories: string[]): string[] {
 export default function MenuView({
   dishes,
   restaurantsById,
-  dishPreferences = {},
-  onToggleWishlist,
-  onToggleFavorite,
 }: MenuViewProps) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const dishesByRestaurant = dishes.reduce<Record<string, Dish[]>>((acc, dish) => {
@@ -163,12 +159,6 @@ export default function MenuView({
                                   <span className="text-xs italic text-[#78716c]">Not yet rated</span>
                                 )}
                               </div>
-                              <WishFavoriteControls
-                                wishlisted={Boolean(dishPreferences[dish.id]?.wishlisted)}
-                                favorited={Boolean(dishPreferences[dish.id]?.favorited)}
-                                onToggleWishlist={() => onToggleWishlist?.(dish.id, !Boolean(dishPreferences[dish.id]?.wishlisted))}
-                                onToggleFavorite={() => onToggleFavorite?.(dish.id, !Boolean(dishPreferences[dish.id]?.favorited))}
-                              />
                             </div>
                             {dish.imageUrl && (
                               <details className="mt-2">
