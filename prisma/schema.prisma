@@ -150,6 +150,8 @@ model FriendProfile {
 }
 
 model FriendRating {
+  recommends Boolean @default(false)
+  notes String @default("")
   id String @id @default(cuid())
   friendProfileId String
   dishId String

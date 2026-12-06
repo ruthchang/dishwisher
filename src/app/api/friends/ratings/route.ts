@@ -17,10 +17,11 @@ export async function POST(request: Request) {
     db.dish.findFirst({ where: { id: dishId, createdById: user.id } }),
   ]);
   if (!friend || !dish) return NextResponse.json({ error: "Friend or dish unavailable." }, { status: 404 });
+  const opinion = {...(typeof body.recommends==="boolean"?{recommends:body.recommends}:{}),...(typeof body.notes==="string"?{notes:body.notes.trim().slice(0,2000)}:{})};
   const rating = await db.friendRating.upsert({
     where: { friendProfileId_dishId: { friendProfileId, dishId } },
-    update: { value, enteredById: user.id, confirmedAt: null },
-    create: { friendProfileId, dishId, value, enteredById: user.id },
+    update: { ...opinion, value, enteredById: user.id, confirmedAt: null },
+    create: { ...opinion, friendProfileId, dishId, value, enteredById: user.id },
   });
   return NextResponse.json({ ok: true, id: rating.id });
 }
@@ -32,7 +33,7 @@ export async function GET(request: Request) {
   if (!dishId) return NextResponse.json({ error: "dishId required" }, { status: 400 });
   const ratings = await db.friendRating.findMany({
     where: { dishId, friendProfile: { createdById: user.id } },
-    select: { id: true, value: true, confirmedAt: true, friendProfile: { select: { id: true, displayName: true } } },
+    select: { id: true, recommends:true, notes:true, value: true, confirmedAt: true, friendProfile: { select: { id: true, displayName: true } } },
   });
   return NextResponse.json({ ratings });
 }

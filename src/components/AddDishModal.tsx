@@ -61,7 +61,9 @@ export default function AddDishModal({
   const [friendProfileId,setFriendProfileId]=useState("");
   const [friendName,setFriendName]=useState("");
   const [friendRating,setFriendRating]=useState("");
-  useEffect(()=>{if(isOpen){setFriendProfileId("");setFriendName("");setFriendRating("");void fetch("/api/friends").then(r=>r.json()).then(p=>setFriendProfiles(p.profiles||[])).catch(()=>{});}},[isOpen]);
+  const [friendRecommends,setFriendRecommends]=useState(false);
+  const [friendNotes,setFriendNotes]=useState("");
+  useEffect(()=>{if(isOpen){setFriendRecommends(false);setFriendNotes("");setFriendProfileId("");setFriendName("");setFriendRating("");void fetch("/api/friends").then(r=>r.json()).then(p=>setFriendProfiles(p.profiles||[])).catch(()=>{});}},[isOpen]);
   const [restaurantId, setRestaurantId] = useState("");
   const [customRestaurant, setCustomRestaurant] = useState("");
   const [description, setDescription] = useState("");
@@ -679,7 +681,7 @@ export default function AddDishModal({
       : restaurantId;
 
     const dish: Dish = {
-      ...(!isEditing ? {friendProfileId,friendName,friendRating:friendRating===""?null:Number(friendRating)} : {}),
+      ...(!isEditing ? {friendProfileId,friendName,friendRecommends,friendNotes,friendRating:friendRating===""?null:Number(friendRating)} : {}),
       id: isEditing ? editingDish.id : `user-${Date.now()}`,
       name: name.trim(),
       restaurantId: finalRestaurantId,
@@ -1208,8 +1210,8 @@ export default function AddDishModal({
           )}
 
 </div></details>
-          <details open={isEditing || undefined} className="rounded-xl border border-[#e7e5e4] p-3"><summary className="cursor-pointer font-semibold text-sm text-[#0f766e]">Friend recommendation (optional)</summary><div className="mt-3 space-y-3">          {isEditing&&editingDish&&<FriendRatingEditor key={editingDish.id} dishId={editingDish.id}/>}
-          {!isEditing&&<div className="space-y-2"><label className="block text-sm">Recommended by<select className="block w-full border rounded p-2" value={friendProfileId} onChange={e=>{setFriendProfileId(e.target.value);setFriendName("");setFriendRating("");}}><option value="">None or new friend</option>{friendProfiles.filter(p=>!p.claimedUserId).map(p=><option key={p.id} value={p.id}>{p.displayName}</option>)}</select></label>{!friendProfileId&&<label className="block text-sm">New friend name<input className="block w-full border rounded p-2" value={friendName} onChange={e=>{setFriendName(e.target.value);if(!e.target.value.trim())setFriendRating("");}}/></label>}{(friendProfileId||friendName.trim())&&<label className="block text-sm">Friend rating<select className="block w-full border rounded p-2" value={friendRating} onChange={e=>setFriendRating(e.target.value)}><option value="">Not yet rated</option>{[1,2,3,4,5].map(n=><option key={n}>{n}</option>)}</select></label>}</div>}
+          <details open={isEditing || undefined} className="rounded-xl border border-[#e7e5e4] p-3"><summary className="cursor-pointer font-semibold text-sm text-[#0f766e]">Friend opinion (optional)</summary><div className="mt-3 space-y-3">          {isEditing&&editingDish&&<FriendRatingEditor key={editingDish.id} dishId={editingDish.id}/>}
+          {!isEditing&&<div className="space-y-2"><label className="block text-sm">Friend<select className="block w-full border rounded p-2" value={friendProfileId} onChange={e=>{setFriendProfileId(e.target.value);setFriendName("");setFriendRating("");setFriendRecommends(false);setFriendNotes("");}}><option value="">None or new friend</option>{friendProfiles.filter(p=>!p.claimedUserId).map(p=><option key={p.id} value={p.id}>{p.displayName}</option>)}</select></label>{!friendProfileId&&<label className="block text-sm">New friend name<input className="block w-full border rounded p-2" value={friendName} onChange={e=>{setFriendName(e.target.value);if(!e.target.value.trim())setFriendRating("");}}/></label>}{(friendProfileId||friendName.trim())&&<><label className="flex gap-2 text-sm"><input type="checkbox" checked={friendRecommends} onChange={e=>setFriendRecommends(e.target.checked)}/>Recommends this dish</label><label className="block text-sm">Their notes (optional)<textarea className="block w-full border rounded p-2" value={friendNotes} onChange={e=>setFriendNotes(e.target.value)}/></label><label className="block text-sm">Friend rating<select className="block w-full border rounded p-2" value={friendRating} onChange={e=>setFriendRating(e.target.value)}><option value="">Rating not provided</option>{[1,2,3,4,5].map(n=><option key={n}>{n}</option>)}</select></label></>}</div>}
 </div></details>
           {/* Actions */}
           <div className="flex gap-3 pt-4">

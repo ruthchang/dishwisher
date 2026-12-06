@@ -74,8 +74,12 @@ export async function GET() {
       : Promise.resolve([]),
   ]);
 
+  const friendRatings = user ? await db.friendRating.findMany({where:{friendProfile:{createdById:user.id}},select:{dishId:true,value:true,recommends:true,notes:true,friendProfile:{select:{id:true,displayName:true}}}}) : [];
+  const byDish = new Map<string, {id:string;name:string;rating:number|null;recommends:boolean;notes:string}[]>();
+  for(const r of friendRatings){const list=byDish.get(r.dishId)||[];list.push({id:r.friendProfile.id,name:r.friendProfile.displayName,rating:r.value,recommends:r.recommends,notes:r.notes});byDish.set(r.dishId,list);}
   const normalizedDishes = dishes.map((dish) => ({
     id: dish.id,
+    friendRecommendations: byDish.get(dish.id) || [],
     name: dish.name,
     restaurantId: dish.restaurantId ?? "",
     createdById: dish.createdById,
@@ -138,5 +142,5 @@ export async function GET() {
     categories,
     cuisines,
     tags,
-  });
+  }, {headers:{'Cache-Control':'private, no-store'}});
 }

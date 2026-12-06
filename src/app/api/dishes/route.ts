@@ -112,7 +112,7 @@ export async function POST(req: Request) {
   if(friendId||friendName){
     const profile=friendId?await tx.friendProfile.findFirst({where:{id:friendId,createdById:user.id,claimedUserId:null}}):await tx.friendProfile.create({data:{displayName:friendName,createdById:user.id}});
     if(!profile)throw Error("Friend unavailable.");
-    await tx.friendRating.create({data:{dishId:dish.id,friendProfileId:profile.id,enteredById:user.id,value:friendRating}});
+    await tx.friendRating.create({data:{dishId:dish.id,friendProfileId:profile.id,enteredById:user.id,value:friendRating,recommends:body.friendRecommends===true,notes:typeof body.friendNotes==='string'?body.friendNotes.trim().slice(0,2000):''}});
   }
   return dish;
   });
