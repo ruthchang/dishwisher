@@ -24,7 +24,7 @@ export async function POST(req: Request) {
 
   const tags = Array.isArray(body.tags) ? body.tags : [];
   const isCustom = body.restaurantId.startsWith("custom-");
-  const isYelp = body.restaurantId.startsWith("yelp-") || body.restaurantId.startsWith("geoapify-");
+  const isYelp = body.restaurantId.startsWith("yelp-") || body.restaurantId.startsWith("geoapify-") || body.restaurantId.startsWith("google-");
   const restaurantName = body.customRestaurantName?.trim() || "";
   const restaurantAddress = body.customRestaurantAddress?.trim() || "";
   const restaurantCuisine = body.customRestaurantCuisine?.trim() || "Restaurant";
@@ -50,7 +50,7 @@ export async function POST(req: Request) {
     });
   }
   if (isYelp && restaurantName) {
-    const parsedYelpId = body.restaurantId.replace(/^(yelp|geoapify)-/, "").trim();
+    const parsedYelpId = body.restaurantId.replace(/^(yelp|geoapify|google)-/, "").trim();
     if (parsedYelpId) {
       restaurantId = body.restaurantId;
       await db.restaurant.upsert({
