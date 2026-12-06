@@ -1,0 +1,32 @@
+name: Next.js upgrade candidate
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --package-lock-only --ignore-scripts --save-exact next@16.5.0
+      - run: npm install --package-lock-only --ignore-scripts --save-dev --save-exact eslint-config-next@16.5.0
+      - run: npm ci
+      - run: npm run build
+        env:
+          DATABASE_URL: postgresql://test:test@127.0.0.1:5432/dishwisher_test
+          DIRECT_URL: postgresql://test:test@127.0.0.1:5432/dishwisher_test
+      - name: Audit candidate
+        run: |
+          npm audit --omit=dev --json > candidate-audit.json || true
+          node -e 'const a=require("./candidate-audit.json");if(!a.metadata)throw Error("Audit failed");console.log(a.metadata.vulnerabilities);console.log(Object.keys(a.vulnerabilities));'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: next-upgrade-candidate
+          path: |
+            package.json
+            package-lock.json
+            candidate-audit.json
