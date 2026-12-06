@@ -792,7 +792,7 @@ export default function AddDishModal({
           {!isEditing && (
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div className="min-w-0 flex-1">
-                <p className="block text-sm font-semibold text-[#3e2723] mb-2">Add Type</p>
+                <p className="block text-sm font-semibold text-[#3e2723] mb-2">Have you tried it?</p>
                 <div className="inline-flex max-w-full rounded-2xl border-2 border-[#e7e5e4] bg-[#f7f7f5] p-1 overflow-hidden">
                   <button
                     type="button"
@@ -803,7 +803,7 @@ export default function AddDishModal({
                         : "text-[#5b463f] hover:text-[#3e2723]"
                     }`}
                   >
-                    Review
+                    Already tried
                   </button>
                   <button
                     type="button"
@@ -814,7 +814,7 @@ export default function AddDishModal({
                         : "text-[#5b463f] hover:text-[#3e2723]"
                     }`}
                   >
-                    Wish
+                    Want to try
                   </button>
                 </div>
               </div>
@@ -840,8 +840,6 @@ export default function AddDishModal({
             </div>
           )}
 
-          {isEditing&&editingDish&&<FriendRatingEditor key={editingDish.id} dishId={editingDish.id}/>}
-          {!isEditing&&<div className="space-y-2"><label className="block text-sm">Recommended by<select className="block w-full border rounded p-2" value={friendProfileId} onChange={e=>{setFriendProfileId(e.target.value);setFriendName("");setFriendRating("");}}><option value="">None or new friend</option>{friendProfiles.filter(p=>!p.claimedUserId).map(p=><option key={p.id} value={p.id}>{p.displayName}</option>)}</select></label>{!friendProfileId&&<label className="block text-sm">New friend name<input className="block w-full border rounded p-2" value={friendName} onChange={e=>{setFriendName(e.target.value);if(!e.target.value.trim())setFriendRating("");}}/></label>}{(friendProfileId||friendName.trim())&&<label className="block text-sm">Friend rating<select className="block w-full border rounded p-2" value={friendRating} onChange={e=>setFriendRating(e.target.value)}><option value="">Not yet rated</option>{[1,2,3,4,5].map(n=><option key={n}>{n}</option>)}</select></label>}</div>}
           {/* Dish Name */}
           <div>
             <label
@@ -987,7 +985,29 @@ export default function AddDishModal({
             ) : null}
           </div>
 
-          <div>
+          {entryMode === "review" && (
+            <>
+              <div>
+                <label className="block text-sm font-semibold text-[#3e2723] mb-2">
+                  Your Rating <span className="text-xs font-normal text-[#78716c]">(optional)</span>
+                </label>
+                <div className="pt-1">
+                  <StarRating
+                    rating={rating}
+                    size="lg"
+                    interactive
+                    onRatingChange={setRating}
+                    allowClear
+                  />
+                  <button type="button" aria-pressed={rating === 0} onClick={() => setRating(0)} className={`mt-2 min-h-11 px-3 rounded-lg text-sm border ${rating === 0 ? "bg-[#ccfbf1] text-[#0f766e]" : "text-[#5b463f]"}`}>Not yet rated</button>
+                </div>
+              </div>
+
+            </>
+          )}
+
+          {entryMode === "wish" && <p className="text-sm text-[#78716c]">Not yet rated</p>}
+          <details open={isEditing || Boolean(initialDraft) || undefined} onInvalid={e=>{e.currentTarget.open=true;}} className="rounded-xl border border-[#e7e5e4] p-3"><summary className="cursor-pointer font-semibold text-sm text-[#0f766e]">More details (optional)</summary><div className="mt-3 space-y-3">          <div>
             <label className="block text-sm font-semibold text-[#3e2723] mb-2">
               Category
             </label>
@@ -1015,28 +1035,6 @@ export default function AddDishModal({
             )}
           </div>
 
-          {entryMode === "review" && (
-            <>
-              <div>
-                <label className="block text-sm font-semibold text-[#3e2723] mb-2">
-                  Your Rating <span className="text-xs font-normal text-[#78716c]">(optional)</span>
-                </label>
-                <div className="pt-1">
-                  <StarRating
-                    rating={rating}
-                    size="lg"
-                    interactive
-                    onRatingChange={setRating}
-                    allowClear
-                  />
-                  <button type="button" aria-pressed={rating === 0} onClick={() => setRating(0)} className={`mt-2 min-h-11 px-3 rounded-lg text-sm border ${rating === 0 ? "bg-[#ccfbf1] text-[#0f766e]" : "text-[#5b463f]"}`}>Not yet rated</button>
-                </div>
-              </div>
-
-            </>
-          )}
-
-          {entryMode === "wish" && <p className="text-sm text-[#78716c]">Not yet rated</p>}
           {entryMode === "review" && (
             <>
               {/* Description */}
@@ -1209,6 +1207,10 @@ export default function AddDishModal({
             </>
           )}
 
+</div></details>
+          <details open={isEditing || undefined} className="rounded-xl border border-[#e7e5e4] p-3"><summary className="cursor-pointer font-semibold text-sm text-[#0f766e]">Friend recommendation (optional)</summary><div className="mt-3 space-y-3">          {isEditing&&editingDish&&<FriendRatingEditor key={editingDish.id} dishId={editingDish.id}/>}
+          {!isEditing&&<div className="space-y-2"><label className="block text-sm">Recommended by<select className="block w-full border rounded p-2" value={friendProfileId} onChange={e=>{setFriendProfileId(e.target.value);setFriendName("");setFriendRating("");}}><option value="">None or new friend</option>{friendProfiles.filter(p=>!p.claimedUserId).map(p=><option key={p.id} value={p.id}>{p.displayName}</option>)}</select></label>{!friendProfileId&&<label className="block text-sm">New friend name<input className="block w-full border rounded p-2" value={friendName} onChange={e=>{setFriendName(e.target.value);if(!e.target.value.trim())setFriendRating("");}}/></label>}{(friendProfileId||friendName.trim())&&<label className="block text-sm">Friend rating<select className="block w-full border rounded p-2" value={friendRating} onChange={e=>setFriendRating(e.target.value)}><option value="">Not yet rated</option>{[1,2,3,4,5].map(n=><option key={n}>{n}</option>)}</select></label>}</div>}
+</div></details>
           {/* Actions */}
           <div className="flex gap-3 pt-4">
             <button
