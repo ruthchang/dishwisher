@@ -14,7 +14,10 @@ test('mobile discovery, friend filters and collection controls', async ({page,re
  await page.getByRole('button',{name:'Log in',exact:true}).click();
  await page.getByPlaceholder('Email').fill(email);
  await page.getByPlaceholder('Password').fill(password);
+ const loginResponse=page.waitForResponse(r=>r.url().endsWith('/api/auth/login')&&r.request().method()==='POST');
  await page.locator('form').getByRole('button',{name:'Log in',exact:true}).click();
+ expect((await loginResponse).ok()).toBeTruthy();
+ await expect.poll(async()=> (await page.request.get('/api/auth/me')).status()).toBe(200);
  await expect(page.getByRole('button',{name:'+ Add',exact:true})).toBeVisible();
  await expect(page.getByText('Browser Alex recommends this',{exact:true})).toBeVisible();
  await expect(page.getByText('Browser Jamie · 5/5',{exact:true})).toBeVisible();
@@ -51,7 +54,10 @@ test('create, edit and bookmark a restaurant dish through the UI', async ({page,
  await page.getByRole('button',{name:'Log in',exact:true}).click();
  await page.getByPlaceholder('Email').fill(email);
  await page.getByPlaceholder('Password').fill(password);
+ const loginResponse=page.waitForResponse(r=>r.url().endsWith('/api/auth/login')&&r.request().method()==='POST');
  await page.locator('form').getByRole('button',{name:'Log in',exact:true}).click();
+ expect((await loginResponse).ok()).toBeTruthy();
+ await expect.poll(async()=> (await page.request.get('/api/auth/me')).status()).toBe(200);
  await page.getByRole('button',{name:'+ Add',exact:true}).click();
  await page.getByRole('button',{name:'A dish at a restaurant'}).click();
  const name='Form noodles '+info.project.name;
@@ -60,7 +66,7 @@ test('create, edit and bookmark a restaurant dish through the UI', async ({page,
  await page.getByRole('button',{name:'Add Dish',exact:true}).click();
  await expect(page.getByRole('link',{name,exact:true})).toBeVisible();
  await page.getByLabel('More actions for '+name).click();
- await page.getByRole('button',{name:'Edit',exact:true}).click();
+ await page.getByRole('button',{name:'Edit dish',exact:true}).click();
  await page.locator('#dish-name').fill(name+' edited');
  await page.getByRole('button',{name:'Save Dish',exact:true}).click();
  const edited=name+' edited';
