@@ -59,125 +59,39 @@ export default function DishCard({
 
   return (
     <div
-      className={`panel-card rounded-xl overflow-hidden ${
+      className={`panel-card rounded-xl ${
         isUserDish ? "ring-2 ring-[#ccfbf1]" : ""
       }`}
     >
-      {isUserDish && (
-        <div className="bg-gradient-to-r from-[#ccfbf1] to-[#e6fffa] px-5 py-2 flex items-center justify-between">
-          <span className="text-xs font-semibold text-[#0f766e]">
-            Your Dish
-          </span>
-          <span className="text-xs text-[#0b5f58]">Added by you</span>
+      <div className="flex flex-col sm:flex-row">
+        <div className="relative aspect-[16/10] w-full sm:aspect-auto sm:w-56 sm:min-h-48 shrink-0 overflow-hidden rounded-t-xl sm:rounded-tr-none sm:rounded-l-xl bg-[#f7f7f5]">
+          <RotatableImage key={`dish-card:${dish.id}`} src={dish.imageUrl || "/dishwisher-photo-placeholder.svg"} alt={dish.name} className="w-full h-full object-cover" storageKey={`dish-card:${dish.id}`} />
         </div>
-      )}
-      <div className="p-4 sm:p-5">
-        <div className="flex flex-col gap-4 sm:flex-row">
-          <div className="h-44 w-full sm:h-32 sm:w-44 shrink-0 rounded-md overflow-hidden bg-[#f7f7f5] border border-[#e7e5e4]">
-            <RotatableImage
-              key={`dish-card:${dish.id}`}
-              src={dish.imageUrl || "/dishwisher-photo-placeholder.svg"}
-              alt={dish.name}
-              className="w-full h-full object-cover"
-              storageKey={`dish-card:${dish.id}`}
-            />
+        <div className="min-w-0 flex-1 p-4">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <Link href={`/dishes/${dish.id}`} className="block font-bold text-xl leading-tight text-[#2d1f1a] hover:underline">{dish.name}</Link>
+              <p className="text-sm text-[#0f766e] mt-1">{restaurant?.name || dish.customRestaurantName || "Custom Restaurant"}</p>
+            </div>
+            <details className="relative shrink-0">
+              <summary aria-label={`More actions for ${dish.name}`} className="list-none cursor-pointer min-w-11 min-h-11 flex items-center justify-center rounded-full hover:bg-[#f7f7f5] text-xl">⋯</summary>
+              <div className="absolute right-0 top-full z-20 w-44 rounded-xl border border-[#e7e5e4] bg-white shadow-lg p-1">
+                <button type="button" aria-expanded={isExpanded} onClick={e=>{setIsExpanded(!isExpanded);e.currentTarget.closest("details")?.removeAttribute("open");}} className="block w-full text-left px-3 py-3 text-sm">{isExpanded ? "Hide details" : "Details and rating"}</button>
+                {isUserDish && onEdit && <button type="button" onClick={e=>{e.currentTarget.closest("details")?.removeAttribute("open");onEdit(dish);}} className="block w-full text-left px-3 py-3 text-sm">Edit dish</button>}
+                {isUserDish && onDelete && <button type="button" onClick={e=>{e.currentTarget.closest("details")?.removeAttribute("open");setShowDeleteConfirm(true);}} className="block w-full text-left px-3 py-3 text-sm text-[#b91c1c]">Remove dish</button>}
+              </div>
+            </details>
           </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-              <div className="min-w-0">
-                <h3 className="font-bold text-lg text-[#2d1f1a] leading-tight">
-                  {dish.name}
-                </h3>
-                <p className="text-sm text-[#0f766e] font-semibold mt-0.5">
-                  {restaurant?.name || "Custom Restaurant"}
-                </p>
-              </div>
-              <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
-                <WishFavoriteControls
-                  wishlisted={Boolean(isWishlisted)}
-                  favorited={Boolean(isFavorited)}
-                  recommended={Boolean(isRecommended)}
-                  onToggleWishlist={() => onToggleWishlist?.(!isWishlisted)}
-                  onToggleFavorite={() => onToggleFavorite?.(!isFavorited)}
-                  onToggleRecommended={() => onToggleRecommended?.(!isRecommended)}
-                />
-                {dish.price && (
-                  <span className="text-sm font-bold text-[#0f766e] bg-[#ecfeff] px-2.5 py-1 rounded-md border border-[#99f6e4]">
-                    ${dish.price.toFixed(2)}
-                  </span>
-                )}
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 mt-2.5">
-              {dish.rating > 0 ? (
-                <>
-                  <StarRating rating={dish.rating} size="sm" showValue />
-                  <span className="text-xs text-[#78716c]">({dish.reviewCount} reviews)</span>
-                </>
-              ) : (
-                <span className="text-xs text-[#a8a29e] italic">Not yet rated</span>
-              )}
-              {dish.category && (
-                <>
-                  <span className="text-xs text-[#78716c]">•</span>
-                  <span className="text-xs text-[#5b463f] font-semibold">{dish.category}</span>
-                </>
-              )}
-            </div>
-
-            <p className="text-[#5b463f] text-sm mt-2 line-clamp-2 leading-relaxed">
-              {dish.description}
-            </p>
-
-            <div className="flex flex-wrap items-center justify-between gap-2 mt-3">
-              <div className="flex flex-wrap gap-1.5">
-                {dish.tags.slice(0, 2).map((tag) => (
-                  <span
-                    key={tag}
-                    className="px-2 py-0.5 text-xs bg-[#f0fdfa] text-[#0f766e] rounded border border-[#99f6e4]"
-                  >
-                    {tag}
-                  </span>
-                ))}
-                {dish.tags.length > 2 && (
-                  <span className="px-2 py-0.5 text-xs text-[#78716c]">
-                    +{dish.tags.length - 2} more
-                  </span>
-                )}
-              </div>
-              <div className="flex items-center gap-3">
-                <Link
-                  href={`/dishes/${dish.id}`}
-                  className="text-sm text-[#0f766e] hover:text-[#0b5f58] font-semibold transition-colors"
-                >
-                  View
-                </Link>
-                <button
-                  onClick={() => setIsExpanded(!isExpanded)}
-                  className="text-sm text-[#0f766e] hover:text-[#0b5f58] font-semibold transition-colors"
-                >
-                  {isExpanded ? "Less" : "Details"}
-                </button>
-              </div>
-            </div>
-
-            {isUserDish && (
-              <div className="flex items-center gap-3 mt-2.5">
-                <button
-                  onClick={() => onEdit && onEdit(dish)}
-                  className="text-xs text-[#0f766e] hover:text-[#0b5f58] font-semibold transition-colors"
-                >
-                  Edit
-                </button>
-                <button
-                  onClick={() => setShowDeleteConfirm(true)}
-                  className="text-xs text-[#b91c1c] hover:text-[#991b1b] font-semibold transition-colors"
-                >
-                  Remove
-                </button>
-              </div>
-            )}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-3 text-sm">
+            {dish.reviewCount > 0 && dish.rating > 0 ? <span className="inline-flex items-center gap-1"><StarRating rating={dish.rating} size="sm" showValue /><span className="text-[#78716c] text-xs">Community · {dish.reviewCount}</span></span> : <span className="text-[#78716c] text-xs">No community ratings yet</span>}
+            {dish.price != null && <span className="font-semibold text-[#2d1f1a]">${dish.price.toFixed(2)}</span>}
+          </div>
+          {localUserRating > 0 && <p className="text-sm mt-2 text-[#0f766e]">Your rating: {localUserRating}/5</p>}
+          {dish.friendName && <p className="text-sm mt-2 text-[#5b463f]">Recommended by {dish.friendName}{dish.friendRating != null ? ` · ${dish.friendRating}/5` : ""}</p>}
+          {dish.description && <p className="text-[#5b463f] text-sm mt-2 line-clamp-2">{dish.description}</p>}
+          <div className="flex items-center justify-between gap-2 mt-3">
+            <WishFavoriteControls wishlisted={Boolean(isWishlisted)} favorited={Boolean(isFavorited)} recommended={Boolean(isRecommended)} onToggleWishlist={()=>onToggleWishlist?.(!isWishlisted)} onToggleFavorite={()=>onToggleFavorite?.(!isFavorited)} onToggleRecommended={onToggleRecommended ? ()=>onToggleRecommended(!isRecommended) : undefined} />
+            <button type="button" aria-expanded={isExpanded} onClick={()=>setIsExpanded(!isExpanded)} className="min-h-11 px-2 text-sm font-semibold text-[#0f766e]">{isExpanded ? "Less" : "Rate / details"}</button>
           </div>
         </div>
       </div>
@@ -217,6 +131,7 @@ export default function DishCard({
               )}
             </div>
 
+            {dish.category && <p className="text-sm text-[#5b463f] mb-2">{dish.category}</p>}
             <div className="flex flex-wrap gap-2 mb-5">
               {dish.tags.map((tag) => (
                 <span
