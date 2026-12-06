@@ -1,4 +1,6 @@
 "use client";
+import { restaurantLabel } from "@/lib/restaurant-label";
+
 import FriendRatingEditor from "./FriendRatingEditor";
 
 import { useState, useEffect } from "react";
@@ -885,7 +887,7 @@ export default function AddDishModal({
                     className="block w-full border-b border-[#f0efed] px-4 py-2.5 text-left last:border-b-0 hover:bg-[#f7f7f5]"
                   >
                     <p className="text-sm font-semibold text-[#2d1f1a]">
-                      {restaurant.name}
+                      {restaurantLabel(restaurant,existingRestaurants)}
                     </p>
                     <p className="text-xs text-[#5b463f]">
                       {[restaurant.cuisine, restaurant.address].filter(Boolean).join(" • ")}
@@ -940,7 +942,7 @@ export default function AddDishModal({
                         onClick={() => selectYelpMatch(match)}
                         className="w-full text-left px-3 py-2.5 border-b last:border-b-0 border-[#f0efed] hover:bg-[#f7f7f5]"
                       >
-                        <p className="text-sm font-semibold text-[#2d1f1a]">{match.name}</p>
+                        <p className="text-sm font-semibold text-[#2d1f1a]">{restaurantLabel(match,yelpMatches)}</p>
                         <p className="text-xs text-[#5b463f]">{match.address}</p>
                       </button>
                     ))}
