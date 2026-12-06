@@ -4,9 +4,9 @@ import {useEffect,useState} from "react";
 type Wish={id:string;name:string;cuisine:string;friendName:string;friendEmail:string|null;friendProfileId:string|null;notes:string;triedDishIds:string[]};
 type Dish={id:string;name:string;cuisine:string|null;description:string;restaurant:{name:string}|null;ratings:{value:number}[];friendRatings:{value:number|null;friendProfile:{displayName:string}}[]};
 const empty={id:"",name:"",cuisine:"",friendName:"",friendEmail:"",notes:""};
-export default function CuisineWishes(){
+export default function CuisineWishes({initialOpen=false}:{initialOpen?:boolean}={}){
  const [dishMode,setDishMode]=useState(false),[ownRating,setOwnRating]=useState(""),[friendRating,setFriendRating]=useState(""),[friendProfileId,setFriendProfileId]=useState(""),[profiles,setProfiles]=useState<{id:string;displayName:string}[]>([]);
- const [wishes,setWishes]=useState<Wish[]>([]),[dishes,setDishes]=useState<Dish[]>([]),[form,setForm]=useState(empty),[open,setOpen]=useState(false),[error,setError]=useState(""),[busy,setBusy]=useState(false),[filter,setFilter]=useState(""),[friend,setFriend]=useState("");
+ const [wishes,setWishes]=useState<Wish[]>([]),[dishes,setDishes]=useState<Dish[]>([]),[form,setForm]=useState(empty),[open,setOpen]=useState(initialOpen),[error,setError]=useState(""),[busy,setBusy]=useState(false),[filter,setFilter]=useState(""),[friend,setFriend]=useState("");
  const load=async()=>{try{const r=await fetch("/api/cuisine-wishes");const p=await r.json();if(!r.ok)throw Error(p.error);setWishes(p.wishes);setDishes(p.dishes);}catch(e){setError(String(e));}};
  useEffect(()=>{void load();void fetch("/api/friends").then(r=>r.json()).then(p=>setProfiles(p.profiles||[])).catch(()=>{});},[]);
  const save=async(data:object)=>{setBusy(true);setError("");try{const r=await fetch("/api/cuisine-wishes",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});const p=await r.json();if(!r.ok)throw Error(p.error);setOpen(false);setForm(empty);setFriendProfileId("");setFriendRating("");setOwnRating("");await load();}catch(e){setError(String(e));}finally{setBusy(false);}};
