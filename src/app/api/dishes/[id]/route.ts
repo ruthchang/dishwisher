@@ -1,3 +1,4 @@
+import { restaurantLabel } from "@/lib/restaurant-label";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -27,6 +28,7 @@ export async function GET(
 
   if (!dish) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
+  const places = await db.restaurant.findMany({select:{id:true,name:true,address:true}});
   return NextResponse.json({
     dish: {
       id: dish.id,
@@ -45,7 +47,7 @@ export async function GET(
       createdAt: dish.createdAt.toISOString(),
       updatedAt: dish.updatedAt?.toISOString() ?? dish.createdAt.toISOString(),
       createdBy: dish.createdBy,
-      restaurant: dish.restaurant,
+      restaurant: dish.restaurant ? {...dish.restaurant,name:restaurantLabel(dish.restaurant,places)} : null,
     },
     reviews: dish.ratings.map((r) => ({
       id: r.id,
