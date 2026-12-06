@@ -5,8 +5,8 @@ import {useEffect,useState} from "react";
 type Place={id:string;name:string;address:string};
 type Entry={id:string;restaurant:Place;visited:boolean;rating:number|null;notes:string;recommendations:{id:string;rating:number|null;notes:string;friendProfileId:string;friendProfile:{displayName:string}}[]};
 const empty={restaurantId:"",name:"",address:"",visited:false,rating:"",notes:"",friendProfileId:"",friendName:"",friendRating:"",friendNotes:""};
-export default function RestaurantEntries(){
- const [entries,setEntries]=useState<Entry[]>([]),[places,setPlaces]=useState<Place[]>([]),[matches,setMatches]=useState<Place[]>([]),[profiles,setProfiles]=useState<{id:string;displayName:string;claimedUserId:string|null}[]>([]),[form,setForm]=useState(empty),[open,setOpen]=useState(false),[error,setError]=useState(""),[busy,setBusy]=useState(false),[city,setCity]=useState("");
+export default function RestaurantEntries({initialOpen=false}:{initialOpen?:boolean}={}){
+ const [entries,setEntries]=useState<Entry[]>([]),[places,setPlaces]=useState<Place[]>([]),[matches,setMatches]=useState<Place[]>([]),[profiles,setProfiles]=useState<{id:string;displayName:string;claimedUserId:string|null}[]>([]),[form,setForm]=useState(empty),[open,setOpen]=useState(initialOpen),[error,setError]=useState(""),[busy,setBusy]=useState(false),[city,setCity]=useState("");
  async function load(){try{const r=await fetch("/api/restaurants/entries");const p=await r.json();if(!r.ok)throw Error(p.error);setEntries(p.entries);setPlaces(p.restaurants);const f=await fetch("/api/friends");if(f.ok)setProfiles((await f.json()).profiles||[]);}catch(e){setError(String(e));}}
  useEffect(()=>{void load();},[]);
  async function search(){setBusy(true);setError("");try{const r=await fetch("/api/restaurants/search?"+new URLSearchParams({q:form.name,city}));const p=await r.json();if(!r.ok)throw Error(p.error);setMatches(p.matches||[]);}catch(e){setError(String(e));}finally{setBusy(false);}}
