@@ -52,6 +52,34 @@ test('recommendation lifecycle and account isolation',async()=>{
  await call('/api/friends/ratings',{dishId:restaurantDish.id,friendProfileId,rating:2},cookie);
  const updated=(await call('/api/friends/ratings?dishId='+restaurantDish.id,undefined,cookie)).data.ratings;
  assert.equal(updated.length,2);assert.equal(updated.find(r=>r.friendProfile.id===friendProfileId).value,2);assert.equal(updated.find(r=>r.friendProfile.id===second).value,null);
+ // Friend endorsements and numerical ratings are independent and private.
+ const opinionPath='/api/friends/ratings';
+ const readOpinions=async()=> (await call(opinionPath+'?dishId='+restaurantDish.id,undefined,cookie)).data.ratings;
+ await call(opinionPath,{dishId:restaurantDish.id,friendProfileId:second,rating:null,recommends:true,notes:'Try this!'},cookie);
+ let opinions=await readOpinions();
+ assert.equal(opinions.find(r=>r.friendProfile.id===second).recommends,true);
+ assert.equal(opinions.find(r=>r.friendProfile.id===second).value,null);
+ assert.equal(opinions.find(r=>r.friendProfile.id===second).notes,'Try this!');
+ assert.equal(opinions.find(r=>r.friendProfile.id===friendProfileId).recommends,false);
+ await call(opinionPath,{dishId:restaurantDish.id,friendProfileId:second,rating:5,recommends:true},cookie);
+ opinions=await readOpinions();
+ assert.equal(opinions.find(r=>r.friendProfile.id===second).value,5);
+ assert.equal(opinions.find(r=>r.friendProfile.id===second).recommends,true);
+ assert.equal(opinions.find(r=>r.friendProfile.id===second).notes,'Try this!');
+ const ownData=(await call('/api/data',undefined,cookie)).data.dishes.find(d=>d.id===restaurantDish.id);
+ assert.equal(ownData.friendRecommendations.length,2);
+ assert.equal(ownData.friendRecommendations.find(r=>r.id===second).recommends,true);
+ assert.equal(ownData.rating,4);
+ for(const otherCookie of [undefined,b.cookie]){
+   const otherData=(await call('/api/data',undefined,otherCookie)).data.dishes.find(d=>d.id===restaurantDish.id);
+   assert.deepEqual(otherData.friendRecommendations,[]);
+ }
+ await call(opinionPath,{dishId:restaurantDish.id,friendProfileId:second,rating:5,recommends:false},b.cookie,404);
+ await call(opinionPath,{dishId:restaurantDish.id,friendProfileId:second,rating:6,recommends:true},cookie,400);
+ await call(opinionPath,{dishId:restaurantDish.id,friendProfileId:second,rating:null,recommends:false,notes:''},cookie);
+ opinions=await readOpinions();
+ assert.equal(opinions.find(r=>r.friendProfile.id===second).recommends,false);
+ assert.equal(opinions.find(r=>r.friendProfile.id===second).value,null);
  await call('/api/wishes',{name:'Test wish',restaurantName:'Test restaurant',friendProfileId},cookie);
  assert.equal((await call('/api/restaurants/entries',undefined,b.cookie)).data.entries.length,0);
  const db=new PrismaClient();
