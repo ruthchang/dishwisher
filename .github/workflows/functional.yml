@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   functional:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     services:
       postgres:
@@ -35,6 +35,13 @@ jobs:
       - run: npm ci
       - run: npx prisma db push
       - run: npm run build
+      - name: Install pinned Playwright test runner
+        run: |
+          npm install --prefix /tmp/dishwisher-playwright --no-save --package-lock=false @playwright/test@1.56.1
+          mkdir -p node_modules/@playwright
+          ln -s /tmp/dishwisher-playwright/node_modules/@playwright/test node_modules/@playwright/test
+          ln -sf /tmp/dishwisher-playwright/node_modules/.bin/playwright node_modules/.bin/playwright
+          npx playwright install --with-deps chromium
       - name: Run API functional tests
         run: |
           npm run start > /tmp/dishwisher.log 2>&1 &
@@ -43,3 +50,10 @@ jobs:
             sleep 2
           done
           node --test tests/functional.mjs || { cat /tmp/dishwisher.log; exit 1; }
+          npx playwright test tests/browser.spec.mjs --workers=1 --reporter=list || { cat /tmp/dishwisher.log; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-test-results
+          path: test-results/
+          if-no-files-found: ignore
