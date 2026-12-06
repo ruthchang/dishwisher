@@ -1,44 +1,6 @@
 "use client";
-
-interface KnifeIconProps {
-  active?: boolean;
-  onClick?: () => void;
-  className?: string;
-}
-
-export default function KnifeIcon({
-  active = false,
-  onClick,
-  className = "",
-}: KnifeIconProps) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`group relative flex items-center justify-center ${className}`}
-      aria-label="Recommended"
-    >
-      {/* Tooltip */}
-      <span className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-[#2d1f1a] px-2 py-1 text-xs font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100">
-        Recommended
-      </span>
-
-      <span
-        aria-hidden="true"
-        className="block h-7 w-7 shrink-0 bg-current transition-colors"
-        style={{
-          color: active ? "#0f766e" : "#a8a29e",
-          opacity: active ? 1 : 0.75,
-          WebkitMaskImage: "url('/knife.png')",
-          WebkitMaskRepeat: "no-repeat",
-          WebkitMaskPosition: "center",
-          WebkitMaskSize: "contain",
-          maskImage: "url('/knife.png')",
-          maskRepeat: "no-repeat",
-          maskPosition: "center",
-          maskSize: "contain",
-        }}
-      />
-    </button>
-  );
+export default function KnifeIcon({active=false,onClick,className=""}:{active?:boolean;onClick?:()=>void;className?:string}) {
+ return <button type="button" onClick={onClick} aria-label="Recommend" aria-pressed={active} title="Recommend" className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md transition-colors ${active?"text-[#0f766e]":"text-[#78716c]"} ${className}`}>
+ <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill={active?"currentColor":"none"} stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M7 10v11H3V10z M7 10l5-8c3 0 3 3 2 7h5a2 2 0 0 1 2 2.5l-2 8a2 2 0 0 1-2 1.5H7z"/></svg>
+ </button>;
 }
