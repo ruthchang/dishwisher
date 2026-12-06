@@ -41,7 +41,7 @@ jobs:
           mkdir -p node_modules/@playwright
           ln -s /tmp/dishwisher-playwright/node_modules/@playwright/test node_modules/@playwright/test
           ln -sf /tmp/dishwisher-playwright/node_modules/.bin/playwright node_modules/.bin/playwright
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium webkit
       - name: Run API functional tests
         run: |
           npm run start > /tmp/dishwisher.log 2>&1 &
