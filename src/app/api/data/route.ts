@@ -1,3 +1,4 @@
+import { restaurantLabel } from "@/lib/restaurant-label";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -130,7 +131,7 @@ export async function GET() {
 
   return NextResponse.json({
     dishes: normalizedDishes,
-    restaurants,
+    restaurants: restaurants.map(r=>({...r,name:restaurantLabel(r,restaurants)})),
     wishes: normalizedWishes,
     dishPreferences,
     userRatings,
