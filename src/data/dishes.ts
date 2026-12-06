@@ -8,6 +8,7 @@ export interface Restaurant {
 }
 
 export interface Dish {
+  friendRecommendations?: {id:string;name:string;rating:number|null}[];
   friendProfileId?: string;
   friendName?: string;
   friendRating?: number | null;
