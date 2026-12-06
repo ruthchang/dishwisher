@@ -1,0 +1,1 @@
+ALTER TABLE "FriendRating" ADD COLUMN IF NOT EXISTS "recommends" boolean NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS "notes" text NOT NULL DEFAULT '';
