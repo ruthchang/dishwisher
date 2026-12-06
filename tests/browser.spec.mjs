@@ -19,13 +19,13 @@ test('mobile discovery, friend filters and collection controls', async ({page,re
  await expect(page.getByText('Browser Alex recommends this',{exact:true})).toBeVisible();
  await expect(page.getByText('Browser Jamie · 5/5',{exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Filters',exact:true}).click();
- await page.getByLabel('Friend recommendations',{exact:true}).selectOption('friends');
+ await page.getByRole('combobox',{name:/Friend recommendations/}).selectOption('friends');
  await expect(page.getByRole('link',{name:'Browser endorsed noodles',exact:true})).toBeVisible();
  await expect(page.getByRole('link',{name:'Browser rated noodles',exact:true})).toHaveCount(0);
- await page.getByLabel('Friend recommendations',{exact:true}).selectOption('high');
+ await page.getByRole('combobox',{name:/Friend recommendations/}).selectOption('high');
  await expect(page.getByRole('link',{name:'Browser rated noodles',exact:true})).toBeVisible();
  await expect(page.getByRole('link',{name:'Browser endorsed noodles',exact:true})).toHaveCount(0);
- await page.getByLabel('Friend recommendations',{exact:true}).selectOption('all');
+ await page.getByRole('combobox',{name:/Friend recommendations/}).selectOption('all');
  await page.getByRole('button',{name:'Filters',exact:true}).click();
  await page.getByLabel('More actions for Browser endorsed noodles').click();
  await page.getByRole('button',{name:'Details and rating',exact:true}).click();
