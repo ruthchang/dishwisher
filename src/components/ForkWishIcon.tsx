@@ -1,44 +1,6 @@
 "use client";
-
-interface ForkWishIconProps {
-  active?: boolean;
-  onClick?: () => void;
-  className?: string;
-}
-
-export default function ForkWishIcon({
-  active = false,
-  onClick,
-  className = "",
-}: ForkWishIconProps) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`group relative flex items-center justify-center ${className}`}
-      aria-label="Wishes"
-    >
-      {/* Tooltip */}
-      <span className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-[#2d1f1a] px-2 py-1 text-xs font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100">
-        Wishes
-      </span>
-
-      <span
-        aria-hidden="true"
-        className="block w-7 h-7 shrink-0 bg-current transition-colors"
-        style={{
-          color: active ? "#0f766e" : "#a8a29e",
-          opacity: active ? 1 : 0.75,
-          WebkitMaskImage: "url('/fork.png')",
-          WebkitMaskRepeat: "no-repeat",
-          WebkitMaskPosition: "center",
-          WebkitMaskSize: "contain",
-          maskImage: "url('/fork.png')",
-          maskRepeat: "no-repeat",
-          maskPosition: "center",
-          maskSize: "contain",
-        }}
-      />
-    </button>
-  );
+export default function ForkWishIcon({active=false,onClick,className=""}:{active?:boolean;onClick?:()=>void;className?:string}) {
+ return <button type="button" onClick={onClick} aria-label="Want to try" aria-pressed={active} title="Want to try" className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md transition-colors ${active?"text-[#0f766e]":"text-[#78716c]"} ${className}`}>
+ <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill={active?"currentColor":"none"} stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M6 4h12v16l-6-4-6 4z"/></svg>
+ </button>;
 }
