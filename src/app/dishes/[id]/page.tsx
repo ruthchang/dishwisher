@@ -182,7 +182,7 @@ export default function DishPage() {
   }
 
   const restaurantName =
-    dish.customRestaurantName || dish.restaurant?.name || "Unknown restaurant";
+    dish.restaurant?.name || dish.customRestaurantName || "Unknown restaurant";
   const myReview = currentUser ? reviews.find((r) => r.userId === currentUser.id) : null;
   const otherReviews = currentUser
     ? reviews.filter((r) => r.userId !== currentUser.id)
