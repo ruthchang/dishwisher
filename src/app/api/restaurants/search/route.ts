@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 
 export const maxDuration = 30;
@@ -7,7 +8,7 @@ export async function GET(req: Request) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const apiKey = process.env.GEOAPIFY_API_KEY?.trim();
-  if (!apiKey) return NextResponse.json({ error: "Geoapify is not configured. You can still enter manually." }, { status: 501 });
+
   const url = new URL(req.url);
   const q = url.searchParams.get("q")?.trim() || "";
   const city = url.searchParams.get("city")?.trim() || "";
@@ -17,6 +18,26 @@ export async function GET(req: Request) {
   if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat)>90 || Math.abs(lon)>180) {
     lat = 37.287; lon = -121.95;
   }
+  const googleKey = process.env.GOOGLE_PLACES_API_KEY?.trim();
+  if (googleKey) {
+    try {
+      const month = new Intl.DateTimeFormat("en-CA", {timeZone:"America/Los_Angeles",year:"numeric",month:"2-digit"}).format(new Date());
+      const reserved = await db.$queryRaw<{requests:number}[]>`INSERT INTO public."GooglePlacesUsage" ("month","requests") VALUES (${month},1) ON CONFLICT ("month") DO UPDATE SET "requests" = "GooglePlacesUsage"."requests"+1 WHERE "GooglePlacesUsage"."requests"<4500 RETURNING "requests"`;
+      if (reserved.length) {
+        const response = await fetch("https://places.googleapis.com/v1/places:searchText", {
+          method:"POST", headers:{"Content-Type":"application/json","X-Goog-Api-Key":googleKey,"X-Goog-FieldMask":"places.id,places.displayName,places.formattedAddress,places.location"},
+          body:JSON.stringify({textQuery:city ? q+", "+city : q, includedType:"restaurant", ...(city ? {} : {locationBias:{circle:{center:{latitude:lat,longitude:lon},radius:16093}}})}),
+          signal:AbortSignal.timeout(5000)
+        });
+        if (response.ok) {
+          const payload = await response.json();
+          const matches = (payload.places || []).map((p: {id:string;displayName?:{text:string};formattedAddress?:string;location?:{latitude:number;longitude:number}}) => ({id:p.id,name:p.displayName?.text || "",address:p.formattedAddress || "",cuisine:"Restaurant",provider:"google",yelpUrl:"",latitude:p.location?.latitude,longitude:p.location?.longitude}));
+          if (matches.length) return NextResponse.json({matches,attribution:{provider:"Google Maps",providerUrl:"https://maps.google.com"}});
+        }
+      }
+    } catch { console.warn("Google Places unavailable; using fallback"); }
+  }
+  if (!apiKey) return NextResponse.json({error:"Restaurant lookup unavailable. Enter manually."},{status:503});
   const attribution = { provider: "Geoapify", providerUrl: "https://www.geoapify.com" };
   type Place = { place_id?: string; name?: string; formatted?: string; lat?: number; lon?: number };
   const toMatches = (places: Place[]) => places.filter(p => p.place_id && p.name).map(p => ({ id: p.place_id, name: p.name, address: p.formatted || "", cuisine: "Restaurant", yelpUrl: "", provider: "geoapify", latitude: p.lat, longitude: p.lon }));
@@ -43,7 +64,7 @@ export async function GET(req: Request) {
       apiKey,
     });
     if (!city) params.set("bias", `proximity:${lon},${lat}`);
-    const response = await fetch("https://api.geoapify.com/v1/geocode/search?" + params, { signal: AbortSignal.timeout(18000) });
+    const response = await fetch("https://api.geoapify.com/v1/geocode/search?" + params, { signal: AbortSignal.timeout(14000) });
     if (!response.ok) return NextResponse.json({ error: response.status === 429 ? "Search limit reached. Try later or enter manually." : `Geoapify restaurant search failed (HTTP ${response.status}). ${response.status === 401 || response.status === 403 ? "Check API key and project restrictions." : "You can enter manually."}` }, { status: 502 });
     const payload = await response.json();
     const results: { place_id?: string; name?: string; formatted?: string; lat?: number; lon?: number; result_type?: string }[] = Array.isArray(payload.results) ? payload.results : [];
