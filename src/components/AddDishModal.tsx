@@ -32,7 +32,7 @@ interface AddDishModalProps {
 }
 
 interface YelpRestaurantMatch {
-  provider?: "geoapify" | "yelp";
+  provider?: "geoapify" | "yelp" | "google";
   id: string;
   name: string;
   address: string;
@@ -224,7 +224,7 @@ export default function AddDishModal({
 
       if (
         editingDish.restaurantId.startsWith("custom-") ||
-        editingDish.restaurantId.startsWith("yelp-") || editingDish.restaurantId.startsWith("geoapify-")
+        editingDish.restaurantId.startsWith("yelp-") || editingDish.restaurantId.startsWith("geoapify-") || editingDish.restaurantId.startsWith("google-")
       ) {
         setUseCustomRestaurant(true);
         const restaurantName =
@@ -236,10 +236,10 @@ export default function AddDishModal({
             .join(" ");
         setCustomRestaurant(restaurantName);
         setRestaurantId("");
-        if (/^(yelp|geoapify)-/.test(editingDish.restaurantId)) {
+        if (/^(yelp|geoapify|google)-/.test(editingDish.restaurantId)) {
           setSelectedYelpMatch({
-            id: editingDish.restaurantId.replace(/^(yelp|geoapify)-/, ""),
-            provider: editingDish.restaurantId.startsWith("geoapify-") ? "geoapify" : "yelp",
+            id: editingDish.restaurantId.replace(/^(yelp|geoapify|google)-/, ""),
+            provider: editingDish.restaurantId.startsWith("google-") ? "google" : editingDish.restaurantId.startsWith("geoapify-") ? "geoapify" : "yelp",
             name: restaurantName,
             address: editingDish.customRestaurantAddress || "",
             cuisine: editingDish.customRestaurantCuisine || "Restaurant",
@@ -914,7 +914,7 @@ export default function AddDishModal({
                 </div>
                 {selectedYelpMatch && (
                   <div className="text-xs text-[#0f766e] bg-[#ecfeff] border border-[#99f6e4] rounded-md px-3 py-2">
-                    Matched to {selectedYelpMatch.provider === "geoapify" ? "Geoapify" : "Yelp"} listing: {selectedYelpMatch.name}
+                    Matched to {selectedYelpMatch.provider === "google" ? "Google Maps" : selectedYelpMatch.provider === "geoapify" ? "Geoapify" : "Yelp"} listing: {selectedYelpMatch.name}
                     {selectedYelpMatch.yelpUrl && (
                       <>
                         {" "}
@@ -947,14 +947,14 @@ export default function AddDishModal({
                     <div className="px-3 py-2 text-[11px] text-[#78716c] bg-[#fafaf9] border-t border-[#f0efed]">
                       Powered by{" "}
                       <a
-                        href="https://www.geoapify.com"
+                        href={yelpMatches[0]?.provider === "google" ? "https://maps.google.com" : "https://www.geoapify.com"}
                         target="_blank"
                         rel="noreferrer"
                         className="underline hover:text-[#5b463f]"
                       >
-                        Geoapify
+                        {yelpMatches[0]?.provider === "google" ? "Google Maps" : "Geoapify"}
                       </a>
-                      {" · © OpenStreetMap contributors"}
+                      {yelpMatches[0]?.provider !== "google" && " · © OpenStreetMap contributors"}
                     </div>
                   </div>
                 )}
