@@ -50,9 +50,11 @@ export default function Home() {
   const [displayMode, setDisplayMode] = useState<"cards" | "menu">("cards");
   const [showManageRestaurants, setShowManageRestaurants] = useState(false);
   const [collectionView, setCollectionView] = useState<
-    "main" | "wishes" | "favorites" | "recommended"
+    "main" | "wishes" | "favorites" | "recommended" | "restaurants" | "cuisine" | "friends"
   >("main");
   const [mounted, setMounted] = useState(false);
+  const [showAddChooser,setShowAddChooser]=useState(false);
+  const [addRequest,setAddRequest]=useState(0);
   const [showAddDish, setShowAddDish] = useState(false);
   const [showImportMenu, setShowImportMenu] = useState(false);
   const [editingDish, setEditingDish] = useState<Dish | null>(null);
@@ -515,7 +517,7 @@ export default function Home() {
                 <button aria-label="Filters" aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)} className={`lg:hidden min-h-11 px-2 rounded-md text-xs font-semibold ${showFilters ? "bg-[#ccfbf1] text-[#0f766e]" : "text-[#3e2723]"}`}>Filters</button>
                 {currentUser && <>
                   <button onClick={() => setShowImportMenu(true)} className="min-h-11 px-2 text-xs font-semibold text-[#0f766e]">Import</button>
-                  <button onClick={() => { setDraftDish(null); setShowAddDish(true); }} className="min-h-11 px-2.5 text-xs font-semibold rounded-lg bg-[#0f766e] text-white whitespace-nowrap">+ Dish</button>
+                  <button onClick={() => { setShowAddChooser(true); }} className="min-h-11 px-2.5 text-xs font-semibold rounded-lg bg-[#0f766e] text-white whitespace-nowrap">+ Add</button>
                 </>}
               </div>
             </div>
@@ -524,17 +526,21 @@ export default function Home() {
       </header>
 
       <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 sm:py-5">
-        <nav aria-label="Collection" className="mb-3 flex items-center gap-1 border-b border-[#e7e5e4] sm:gap-4">
-          {([{id:"main",label:"Main"},{id:"wishes",label:"Wishes"},{id:"favorites",label:"Favorites"},{id:"recommended",label:"Recommended"}] as const).map(tab => (
-            <button key={tab.id} aria-current={collectionView === tab.id ? "page" : undefined} onClick={() => setCollectionView(tab.id)} className={`flex-1 sm:flex-none min-h-11 px-1 sm:px-4 whitespace-nowrap border-b-2 text-xs sm:text-sm font-semibold ${collectionView === tab.id ? "border-[#0f766e] text-[#0f766e]" : "border-transparent text-[#5b463f]"}`}>{tab.label}</button>
-          ))}
+        <nav aria-label="Main navigation" className="mb-3 flex border-b border-[#e7e5e4]">
+          {([{id:"main",label:"Discover"},{id:"wishes",label:"My Collection"},{id:"friends",label:"Friends"}] as const).map(tab=>{
+            const active=tab.id==="wishes"?collectionView!=="main"&&collectionView!=="friends":collectionView===tab.id;
+            return <button key={tab.id} aria-current={active?"page":undefined} onClick={()=>{setCollectionView(tab.id);setSearchQuery("");}} className={`flex-1 min-h-11 border-b-2 text-sm font-semibold ${active?"border-[#0f766e] text-[#0f766e]":"border-transparent text-[#5b463f]"}`}>{tab.label}</button>;
+          })}
         </nav>
+        {collectionView!=="main"&&collectionView!=="friends"&&<nav aria-label="My collection filters" className="flex flex-wrap gap-2 mb-4">{([{id:"wishes",label:"Want to try"},{id:"favorites",label:"Favorites"},{id:"recommended",label:"Recommended"},{id:"restaurants",label:"Restaurants"},{id:"cuisine",label:"General dishes"}] as const).map(tab=><button key={tab.id} aria-pressed={collectionView===tab.id} onClick={()=>setCollectionView(tab.id)} className={`rounded-full px-3 py-2 text-xs font-semibold border ${collectionView===tab.id?"bg-[#0f766e] text-white":"text-[#5b463f]"}`}>{tab.label}</button>)}</nav>}
+        {collectionView==="friends"||collectionView==="restaurants"||collectionView==="cuisine"?(
+          currentUser ? (collectionView==="friends"?<FriendRecommendations/>:collectionView==="restaurants"?<RestaurantEntries key={addRequest} initialOpen={addRequest>0}/>:<CuisineWishes key={addRequest} initialOpen={addRequest>0}/>) : <button onClick={openAuthForAction} className="rounded-lg border p-3">Log in to view your collection</button>
+        ):<>
         <div className="mb-3 flex items-baseline justify-between gap-2">
           <h1 className="text-xl font-bold text-[#2d1f1a]">{collectionView === "wishes" ? "Wish List" : collectionView === "favorites" ? "Favorites" : collectionView === "recommended" ? "Recommended" : "Dishes"}</h1>
           <p className="text-xs text-[#5b463f]">{filteredAndSortedDishes.length} {filteredAndSortedDishes.length === 1 ? "dish" : "dishes"}</p>
         </div>
 
-        {collectionView === "wishes" && currentUser && <><RestaurantEntries /><CuisineWishes /><FriendRecommendations /></>}
         {collectionView === "wishes" || collectionView === "favorites" || collectionView === "recommended" ? (
           !currentUser ? (
             <div className="panel-card rounded-xl p-10 text-center">
@@ -783,7 +789,9 @@ export default function Home() {
             </section>
           </div>
         )}
+        </>}
       </main>
+      {showAddChooser&&<div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"><section role="dialog" aria-modal="true" aria-label="Add something" className="bg-white rounded-xl p-5 w-full max-w-sm space-y-3"><h2 className="text-lg font-bold">What would you like to add?</h2>{([{id:"dish",label:"A dish at a restaurant"},{id:"cuisine",label:"A general dish"},{id:"restaurants",label:"A restaurant"}] as const).map(item=><button key={item.id} className="block w-full text-left border rounded-lg p-3" onClick={()=>{setShowAddChooser(false);if(item.id==="dish"){setEditingDish(null);setDraftDish(null);setShowAddDish(true);}else{setCollectionView(item.id);setAddRequest(n=>n+1);}}}>{item.label}</button>)}<button className="w-full p-2" onClick={()=>setShowAddChooser(false)}>Cancel</button></section></div>}
 
       <AddDishModal
         isOpen={showAddDish}
