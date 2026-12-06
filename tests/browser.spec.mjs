@@ -4,11 +4,12 @@ test('mobile discovery, friend filters and collection controls', async ({page,re
  const email='browser-'+Date.now()+'@example.test';
  const password='browser-test-password';
  const reg=await request.post('/api/auth/register',{data:{name:'Browser tester',email,password}});
- expect(reg.ok()).toBeTruthy();
- const a=await request.post('/api/dishes',{data:{name:'Browser endorsed noodles',customRestaurantName:'Browser cafe',friendName:'Browser Alex',friendRecommends:true,friendRating:null}});
- expect(a.ok()).toBeTruthy();
- const b=await request.post('/api/dishes',{data:{name:'Browser rated noodles',customRestaurantName:'Browser cafe',friendName:'Browser Jamie',friendRating:5}});
- expect(b.ok()).toBeTruthy();
+ expect(reg.ok(),await reg.text()).toBeTruthy();
+ const cookie=reg.headers()['set-cookie'].split(';')[0];
+ const a=await request.post('/api/dishes',{headers:{Cookie:cookie},data:{name:'Browser endorsed noodles',restaurantId:'custom-browser-cafe',customRestaurantName:'Browser cafe',friendName:'Browser Alex',friendRecommends:true,friendRating:null}});
+ expect(a.ok(),await a.text()).toBeTruthy();
+ const b=await request.post('/api/dishes',{headers:{Cookie:cookie},data:{name:'Browser rated noodles',restaurantId:'custom-browser-cafe',customRestaurantName:'Browser cafe',friendName:'Browser Jamie',friendRating:5}});
+ expect(b.ok(),await b.text()).toBeTruthy();
  await page.goto('/');
  await page.getByRole('button',{name:'Log in',exact:true}).click();
  await page.getByPlaceholder('Email').fill(email);
