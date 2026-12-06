@@ -41,6 +41,8 @@ export default function Home() {
   const [selectedRestaurant, setSelectedRestaurant] = useState("");
   const [sortBy, setSortBy] = useState("rating-desc");
   const [minRating, setMinRating] = useState(0);
+  const [friendFilter,setFriendFilter]=useState("all");
+  const [friendId,setFriendId]=useState("");
   const [ratingFilter, setRatingFilter] = useState<"all" | "rated" | "unrated">("all");
   const [userRatings, setUserRatings] = useState<Record<string, number>>({});
   const [dishPreferences, setDishPreferences] = useState<
@@ -363,6 +365,7 @@ export default function Home() {
     return allDishes;
   }, [allDishes, collectionView, favoritedDishes, wishlistedDishes, recommendedDishes]);
 
+  const friendOptions=useMemo(()=>Array.from(new Map(allDishes.flatMap(d=>(d.friendRecommendations||[]).map(f=>[f.id,f.name] as const))).entries()).sort((a,b)=>a[1].localeCompare(b[1])),[allDishes]);
   const filteredAndSortedDishes = useMemo(() => {
     let result = [...sourceDishes];
 
@@ -406,6 +409,12 @@ export default function Home() {
       result = result.filter((dish) => !dish.rating || dish.rating === 0);
     }
 
+    if(collectionView==="main" && (friendFilter!=="all" || friendId)){
+      result=result.filter(d=>{
+        const friends=(d.friendRecommendations||[]).filter(f=>!friendId||f.id===friendId);
+        return friends.length>0 && (friendFilter!=="high"||friends.some(f=>f.rating!=null&&f.rating>=4)) && (friendFilter!=="unrated"||!userRatings[d.id]);
+      });
+    }
     switch (sortBy) {
       case "rating-desc":
         result.sort((a, b) => b.rating - a.rating);
@@ -436,6 +445,7 @@ export default function Home() {
     return result;
   }, [
     sourceDishes,
+    collectionView,friendFilter,friendId,userRatings,
     displayMode,
     searchQuery,
     selectedCategories,
@@ -455,6 +465,7 @@ export default function Home() {
     setSortBy("rating-desc");
     setMinRating(0);
     setRatingFilter("all");
+    setFriendFilter("all");setFriendId("");
   };
 
   const hasActiveFilters =
@@ -463,7 +474,7 @@ export default function Home() {
     selectedCuisines.length > 0 ||
     selectedRestaurant ||
     minRating > 0 ||
-    ratingFilter !== "all";
+    ratingFilter !== "all" || (collectionView==="main" && (friendFilter!=="all"||Boolean(friendId)));
 
   return (
     <div className="min-h-screen bg-white">
@@ -668,6 +679,7 @@ export default function Home() {
           <div className="grid grid-cols-1 lg:grid-cols-[280px_minmax(0,1fr)] gap-6 items-start">
             <aside className={`${showFilters ? "block" : "hidden lg:block"}`}>
               <div className="sticky top-24">
+                {currentUser&&<div className="mb-3 rounded-xl border border-[#e7e5e4] p-3 space-y-2"><label className="block text-sm font-semibold">Friend recommendations<select className="block w-full border rounded p-2 mt-1" value={friendFilter} onChange={e=>setFriendFilter(e.target.value)}><option value="all">All dishes</option><option value="friends">Recommended by friends</option><option value="high">Friend rating 4+</option><option value="unrated">Recommended · not rated by me</option></select></label><label className="block text-sm">Specific friend<select className="block w-full border rounded p-2" value={friendId} onChange={e=>setFriendId(e.target.value)}><option value="">Any friend</option>{friendOptions.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label></div>}
                 <FilterPanel
                   searchQuery={searchQuery}
                   onSearchChange={setSearchQuery}
