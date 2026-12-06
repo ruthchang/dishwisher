@@ -35,6 +35,10 @@ jobs:
       - run: npm ci
       - run: npx prisma db push
       - run: npm run build
+      - name: Install pinned Playwright test runner
+        run: |
+          npm install --no-save --package-lock=false @playwright/test@1.56.1
+          npx playwright install --with-deps chromium
       - name: Run API functional tests
         run: |
           npm run start > /tmp/dishwisher.log 2>&1 &
@@ -43,3 +47,10 @@ jobs:
             sleep 2
           done
           node --test tests/functional.mjs || { cat /tmp/dishwisher.log; exit 1; }
+          npx playwright test tests/browser.spec.mjs --workers=1 --reporter=list || { cat /tmp/dishwisher.log; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-test-results
+          path: test-results/
+          if-no-files-found: ignore
