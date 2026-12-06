@@ -41,3 +41,36 @@ test('mobile discovery, friend filters and collection controls', async ({page,re
  await page.getByRole('button',{name:'Discover',exact:true}).click();
  await expect(page.getByRole('link',{name:'Browser endorsed noodles',exact:true})).toBeVisible();
 });
+
+test('create, edit and bookmark a restaurant dish through the UI', async ({page,request},info)=>{
+ const email='forms-'+info.project.name+'-'+Date.now()+'@example.test';
+ const password='browser-test-password';
+ const reg=await request.post('/api/auth/register',{data:{name:'Form tester',email,password}});
+ expect(reg.ok()).toBeTruthy();
+ await page.goto('/');
+ await page.getByRole('button',{name:'Log in',exact:true}).click();
+ await page.getByPlaceholder('Email').fill(email);
+ await page.getByPlaceholder('Password').fill(password);
+ await page.locator('form').getByRole('button',{name:'Log in',exact:true}).click();
+ await page.getByRole('button',{name:'+ Add',exact:true}).click();
+ await page.getByRole('button',{name:'A dish at a restaurant'}).click();
+ const name='Form noodles '+info.project.name;
+ await page.locator('#dish-name').fill(name);
+ await page.getByPlaceholder('Pick an existing spot or type a new one').fill('Form test cafe');
+ await page.getByRole('button',{name:'Add Dish',exact:true}).click();
+ await expect(page.getByRole('link',{name,exact:true})).toBeVisible();
+ await page.getByLabel('More actions for '+name).click();
+ await page.getByRole('button',{name:'Edit',exact:true}).click();
+ await page.locator('#dish-name').fill(name+' edited');
+ await page.getByRole('button',{name:'Save Dish',exact:true}).click();
+ const edited=name+' edited';
+ await expect(page.getByRole('link',{name:edited,exact:true})).toBeVisible();
+ await page.reload();
+ await expect(page.getByRole('link',{name:edited,exact:true})).toBeVisible();
+ const card=page.locator('article').filter({has:page.getByRole('link',{name:edited,exact:true})});
+ const bookmark=card.getByRole('button',{name:'Want to try',exact:true});
+ await bookmark.click();
+ await expect(bookmark).toHaveAttribute('aria-pressed','true');
+ await page.getByRole('button',{name:'My Collection',exact:true}).click();
+ await expect(page.getByRole('link',{name:edited,exact:true})).toBeVisible();
+});
