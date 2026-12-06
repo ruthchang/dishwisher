@@ -412,7 +412,7 @@ export default function Home() {
     if(collectionView==="main" && (friendFilter!=="all" || friendId)){
       result=result.filter(d=>{
         const friends=(d.friendRecommendations||[]).filter(f=>!friendId||f.id===friendId);
-        return friends.length>0 && (friendFilter!=="high"||friends.some(f=>f.rating!=null&&f.rating>=4)) && (friendFilter!=="unrated"||!userRatings[d.id]);
+        return friends.length>0 && ((friendFilter!=="friends"&&friendFilter!=="unrated")||friends.some(f=>f.recommends)) && (friendFilter!=="high"||friends.some(f=>f.rating!=null&&f.rating>=4)) && (friendFilter!=="unrated"||!userRatings[d.id]);
       });
     }
     switch (sortBy) {
