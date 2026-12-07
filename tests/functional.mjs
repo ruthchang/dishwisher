@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {PrismaClient} from '@prisma/client';
+import {PrismaPg} from '@prisma/adapter-pg';
 import {randomBytes,createHash} from 'node:crypto';
 import {test} from 'node:test';
 const base='http://127.0.0.1:3000';
@@ -82,7 +83,7 @@ test('recommendation lifecycle and account isolation',async()=>{
  assert.equal(opinions.find(r=>r.friendProfile.id===second).value,null);
  await call('/api/wishes',{name:'Test wish',restaurantName:'Test restaurant',friendProfileId},cookie);
  assert.equal((await call('/api/restaurants/entries',undefined,b.cookie)).data.entries.length,0);
- const db=new PrismaClient();
+ const db=new PrismaClient({adapter:new PrismaPg({connectionString:process.env.DATABASE_URL})});
  try{
  assert.match(process.env.DATABASE_URL,/^postgresql:\/\/test:test@127\.0\.0\.1:5432\/dishwisher_test$/);
  const seed=async(extra={})=>{const token=randomBytes(32).toString('hex');await db.friendInvitation.create({data:{friendProfileId,email:'b@example.test',tokenHash:createHash('sha256').update(token).digest('hex'),expiresAt:new Date(Date.now()+3600000),...extra}});return token;};
