@@ -1,0 +1,27 @@
+name: Dev dependency remediation candidate
+on:
+  push:
+    branches: [security/dev-audit]
+    paths: [.github/workflows/dev-audit-fix.yml]
+permissions:
+  contents: write
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm audit fix --package-lock-only --ignore-scripts
+      - run: npm ci
+      - run: npm run build
+      - run: npm audit --audit-level=moderate
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json package.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Remediate remaining development dependency advisories"
+            git push
+          fi
