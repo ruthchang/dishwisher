@@ -17,7 +17,7 @@ test('mobile discovery, friend filters and collection controls', async ({page,re
  const loginResponse=page.waitForResponse(r=>r.url().endsWith('/api/auth/login')&&r.request().method()==='POST');
  await page.locator('form').getByRole('button',{name:'Log in',exact:true}).click();
  expect((await loginResponse).ok()).toBeTruthy();
- await expect.poll(async()=> (await page.request.get('/api/auth/me')).status()).toBe(200);
+ await expect.poll(async()=> (await (await page.request.get('/api/auth/me')).json()).user?.email).toBe(email);
  await expect(page.getByRole('button',{name:'+ Add',exact:true})).toBeVisible();
  await expect(page.getByText('Browser Alex recommends this',{exact:true})).toBeVisible();
  await expect(page.getByText('Browser Jamie · 5/5',{exact:true})).toBeVisible();
@@ -57,7 +57,7 @@ test('create, edit and bookmark a restaurant dish through the UI', async ({page,
  const loginResponse=page.waitForResponse(r=>r.url().endsWith('/api/auth/login')&&r.request().method()==='POST');
  await page.locator('form').getByRole('button',{name:'Log in',exact:true}).click();
  expect((await loginResponse).ok()).toBeTruthy();
- await expect.poll(async()=> (await page.request.get('/api/auth/me')).status()).toBe(200);
+ await expect.poll(async()=> (await (await page.request.get('/api/auth/me')).json()).user?.email).toBe(email);
  await page.getByRole('button',{name:'+ Add',exact:true}).click();
  await page.getByRole('button',{name:'A dish at a restaurant'}).click();
  const name='Form noodles '+info.project.name;
