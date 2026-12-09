@@ -114,6 +114,9 @@ model Rating {
 }
 
 model CuisineWish {
+  friendRecommends Boolean @default(false)
+  friendRating Float?
+  friendNotes String @default("")
   id String @id @default(cuid())
   ownerId String
   name String
@@ -191,6 +194,7 @@ model RestaurantEntry {
 }
 
 model RestaurantRecommendation {
+  recommends Boolean @default(false)
   id String @id @default(cuid())
   entryId String
   friendProfileId String
