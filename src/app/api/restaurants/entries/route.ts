@@ -12,7 +12,7 @@ export async function POST(req:Request){
  const str=(v:unknown,n:number)=>typeof v==="string"?v.trim().slice(0,n):"";
  const rate=(v:unknown)=>v==null||v===""?null:Number(v);
  const rating=rate(b.rating),friendRating=rate(b.friendRating),friendId=str(b.friendProfileId,200),friendName=str(b.friendName,200);
- if([rating,friendRating].some(v=>v!==null&&(!Number.isFinite(v)||v<1||v>5))||(!friendId&&!friendName&&friendRating!==null)||(!b.visited&&rating!==null))return NextResponse.json({error:"Invalid rating or friend."},{status:400});
+ if([rating,friendRating].some(v=>v!==null&&(!Number.isFinite(v)||v<1||v>5))||(!friendId&&!friendName&&(friendRating!==null||b.friendRecommends===true||str(b.friendNotes,2000)))||(!b.visited&&rating!==null))return NextResponse.json({error:"Invalid rating or friend."},{status:400});
  try{
  const entry=await db.$transaction(async tx=>{
  let restaurant=await tx.restaurant.findUnique({where:{id:str(b.restaurantId,500)}});
@@ -25,7 +25,7 @@ export async function POST(req:Request){
  if(friendId||friendName){
  const profile=friendId?await tx.friendProfile.findFirst({where:{id:friendId,createdById:u.id,claimedUserId:null}}):await tx.friendProfile.create({data:{displayName:friendName,createdById:u.id}});
  if(!profile)throw Error("Friend unavailable.");
- await tx.restaurantRecommendation.upsert({where:{entryId_friendProfileId:{entryId:entry.id,friendProfileId:profile.id}},create:{entryId:entry.id,friendProfileId:profile.id,rating:friendRating,notes:str(b.friendNotes,2000)},update:{rating:friendRating,notes:str(b.friendNotes,2000)}});
+ await tx.restaurantRecommendation.upsert({where:{entryId_friendProfileId:{entryId:entry.id,friendProfileId:profile.id}},create:{entryId:entry.id,friendProfileId:profile.id,rating:friendRating,recommends:b.friendRecommends===true,notes:str(b.friendNotes,2000)},update:{rating:friendRating,...(typeof b.friendRecommends==="boolean"?{recommends:b.friendRecommends}:{}),notes:str(b.friendNotes,2000)}});
  }
  return entry;
  });return NextResponse.json({ok:true,id:entry.id});
