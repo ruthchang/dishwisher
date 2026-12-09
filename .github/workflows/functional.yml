@@ -41,7 +41,7 @@ jobs:
           mkdir -p node_modules/@playwright
           ln -s /tmp/dishwisher-playwright/node_modules/@playwright/test node_modules/@playwright/test
           ln -sf /tmp/dishwisher-playwright/node_modules/.bin/playwright node_modules/.bin/playwright
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium webkit
       - name: Run API functional tests
         run: |
           npm run start > /tmp/dishwisher.log 2>&1 &
@@ -50,6 +50,13 @@ jobs:
             sleep 2
           done
           node --test tests/functional.mjs || { cat /tmp/dishwisher.log; exit 1; }
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=localhost' -addext 'subjectAltName=DNS:localhost' -keyout /tmp/dishwisher-test.key -out /tmp/dishwisher-test.crt
+          node tests/https-proxy.mjs > /tmp/dishwisher-https.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -kfsS https://localhost:3443/api/data > /dev/null; then break; fi
+            sleep 1
+          done
+          curl -kfsS https://localhost:3443/api/data > /dev/null
           npx playwright test tests/browser.spec.mjs --workers=1 --reporter=list || { cat /tmp/dishwisher.log; exit 1; }
       - uses: actions/upload-artifact@v4
         if: failure()
