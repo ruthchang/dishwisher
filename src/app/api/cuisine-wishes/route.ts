@@ -3,7 +3,7 @@ import {getCurrentUser} from "@/lib/auth";
 import {db} from "@/lib/db";
 export async function GET(){
  const u=await getCurrentUser();if(!u)return NextResponse.json({error:"Unauthorized"},{status:401});
- try{return NextResponse.json({wishes:await db.cuisineWish.findMany({where:{ownerId:u.id},orderBy:{createdAt:"desc"}}),dishes:await db.dish.findMany({where:{createdById:u.id},select:{id:true,name:true,cuisine:true,description:true,restaurant:{select:{name:true}},ratings:{where:{userId:u.id},select:{value:true}},friendRatings:{where:{friendProfile:{createdById:u.id}},select:{value:true,friendProfile:{select:{displayName:true}}}}}})});}
+ try{return NextResponse.json({wishes:await db.cuisineWish.findMany({where:{ownerId:u.id},orderBy:{createdAt:"desc"}}),dishes:await db.dish.findMany({where:{createdById:u.id},select:{id:true,name:true,cuisine:true,description:true,restaurant:{select:{name:true}},ratings:{where:{userId:u.id},select:{value:true}},friendRatings:{where:{friendProfile:{createdById:u.id}},select:{value:true,recommends:true,notes:true,friendProfile:{select:{displayName:true}}}}}})});}
  catch{return NextResponse.json({error:"Cuisine wishes database is not ready."},{status:503});}
 }
 export async function POST(req:Request){
@@ -29,7 +29,10 @@ export async function POST(req:Request){
  if(requested&&!profile)throw Error("Friend unavailable");
  if(!profile&&existing?.friendProfileId&&existing.friendName===data.friendName&&existing.friendEmail===data.friendEmail)profile=await tx.friendProfile.findFirst({where:{id:existing.friendProfileId,createdById:u.id}});
  if(!profile&&data.friendName)profile=await tx.friendProfile.create({data:{displayName:data.friendName,email:data.friendEmail,createdById:u.id}});
- const values={...data,friendName:profile?.displayName??data.friendName,friendEmail:profile?.email??data.friendEmail,friendProfileId:profile?.id??null};
+ const friendRating=b.friendRating==null||b.friendRating===""?null:Number(b.friendRating);
+ if(friendRating!==null&&(!Number.isFinite(friendRating)||friendRating<1||friendRating>5))throw Error("Invalid friend rating");
+ if(!profile&&(friendRating!==null||b.friendRecommends===true||str(b.friendNotes,2000)))throw Error("Friend required");
+ const values={...data,friendRating,friendRecommends:b.friendRecommends===true,friendNotes:str(b.friendNotes,2000),friendName:profile?.displayName??data.friendName,friendEmail:profile?.email??data.friendEmail,friendProfileId:profile?.id??null};
  if(existing)await tx.cuisineWish.update({where:{id:existing.id},data:values});else await tx.cuisineWish.create({data:{...values,ownerId:u.id}});
  });
  }
