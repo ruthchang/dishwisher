@@ -83,6 +83,21 @@ test('recommendation lifecycle and account isolation',async()=>{
  assert.equal(opinions.find(r=>r.friendProfile.id===second).value,null);
  await call('/api/wishes',{name:'Test wish',restaurantName:'Test restaurant',friendProfileId},cookie);
  assert.equal((await call('/api/restaurants/entries',undefined,b.cookie)).data.entries.length,0);
+ const opinionWish={id:wishes[0].id,name:'Sweet',cuisine:'Indian',friendProfileId,friendRecommends:true,friendRating:null,friendNotes:'Extra garlic'};
+ await call('/api/cuisine-wishes',opinionWish,cookie);
+ let savedWish=(await call('/api/cuisine-wishes',undefined,cookie)).data.wishes.find(w=>w.id===opinionWish.id);
+ assert.equal(savedWish.friendRecommends,true);assert.equal(savedWish.friendRating,null);assert.equal(savedWish.friendNotes,'Extra garlic');
+ await call('/api/cuisine-wishes',{...opinionWish,friendRating:4},cookie);
+ savedWish=(await call('/api/cuisine-wishes',undefined,cookie)).data.wishes.find(w=>w.id===opinionWish.id);
+ assert.equal(savedWish.friendRating,4);assert.equal(savedWish.friendRecommends,true);
+ await call('/api/friends/ratings',{dishId:dish.id,friendProfileId,rating:5,recommends:true,notes:'Try it'},cookie);
+ await call('/api/restaurants/entries',{restaurantId:entry.restaurantId,visited:true,friendProfileId,friendRating:null,friendRecommends:true,friendNotes:'Updated'},cookie);
+ const summary=(await call('/api/friends/recommendations',undefined,cookie)).data.profiles.find(p=>p.id===friendProfileId);
+ assert.equal(summary.restaurantRecommendations[0].recommends,true);
+ assert.equal(summary.restaurantRecommendations[0].rating,null);
+ assert.equal(summary.ratings.find(r=>r.dish.name==='Updated sweet').recommends,true);
+ assert.equal(summary.cuisineWishes[0].friendRating,4);
+ assert.equal((await call('/api/friends/recommendations',undefined,b.cookie)).data.profiles.length,0);
  const db=new PrismaClient({adapter:new PrismaPg({connectionString:process.env.DATABASE_URL})});
  try{
  assert.match(process.env.DATABASE_URL,/^postgresql:\/\/test:test@127\.0\.0\.1:5432\/dishwisher_test$/);
