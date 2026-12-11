@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
+import FriendRatingEditor from "@/components/FriendRatingEditor";
 import StarRating from "@/components/StarRating";
 import RotatableImage from "@/components/RotatableImage";
 
@@ -299,6 +300,7 @@ export default function DishPage() {
           </div>
         </div>
 
+        {currentUser?.id===dish.createdBy.id && <FriendRatingEditor dishId={id}/>}
         {/* Your review */}
         <div className="panel-card rounded-2xl p-5">
           <h2 className="text-base font-bold text-[#3e2723] mb-4">
