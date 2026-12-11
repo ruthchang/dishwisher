@@ -23,6 +23,7 @@ interface UserRestaurantData {
 }
 
 export default function Home() {
+  const [friendRestaurantId,setFriendRestaurantId]=useState("");
   const [currentUser, setCurrentUser] = useState<{
     id: string;
     name: string;
@@ -545,7 +546,7 @@ export default function Home() {
         </nav>
         {collectionView!=="main"&&collectionView!=="friends"&&<nav aria-label="My collection filters" className="flex flex-wrap gap-2 mb-4">{([{id:"wishes",label:"Want to try"},{id:"favorites",label:"Favorites"},{id:"recommended",label:"Recommended"},{id:"restaurants",label:"Restaurants"},{id:"cuisine",label:"General dishes"}] as const).map(tab=><button key={tab.id} aria-pressed={collectionView===tab.id} onClick={()=>setCollectionView(tab.id)} className={`rounded-full px-3 py-2 text-xs font-semibold border ${collectionView===tab.id?"bg-[#0f766e] text-white":"text-[#5b463f]"}`}>{tab.label}</button>)}</nav>}
         {collectionView==="friends"||collectionView==="restaurants"||collectionView==="cuisine"?(
-          currentUser ? (collectionView==="friends"?<FriendRecommendations/>:collectionView==="restaurants"?<RestaurantEntries key={addRequest} initialOpen={addRequest>0}/>:<CuisineWishes key={addRequest} initialOpen={addRequest>0}/>) : <button onClick={openAuthForAction} className="rounded-lg border p-3">Log in to view your collection</button>
+          currentUser ? (collectionView==="friends"?<FriendRecommendations onRestaurant={id=>{setFriendRestaurantId(id);setCollectionView("restaurants");}}/>:collectionView==="restaurants"?<RestaurantEntries key={addRequest} initialOpen={addRequest>0} focusRestaurantId={friendRestaurantId} onClearFocus={()=>setFriendRestaurantId("")}/>:<CuisineWishes key={addRequest} initialOpen={addRequest>0}/>) : <button onClick={openAuthForAction} className="rounded-lg border p-3">Log in to view your collection</button>
         ):<>
         <div className="mb-3 flex items-baseline justify-between gap-2">
           <h1 className="text-xl font-bold text-[#2d1f1a]">{collectionView === "wishes" ? "Wish List" : collectionView === "favorites" ? "Favorites" : collectionView === "recommended" ? "Recommended" : "Dishes"}</h1>
