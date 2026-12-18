@@ -155,3 +155,40 @@ test('friend restaurant navigation and account isolation', async ({page,request}
  await page.getByRole('button',{name:'Show all restaurants'}).click();
  await expect(page.getByRole('button',{name:'Show all restaurants'})).toHaveCount(0);
 });
+
+
+test('friend wishes appear among dishes and in Want to try',async ({page,request},info)=>{
+ const email='wishes-'+info.project.name+'-'+Date.now()+'@example.test';
+ const password='browser-test-password';
+ const reg=await request.post('/api/auth/register',{data:{name:'Wish tester',email,password}});
+ expect(reg.ok(),await reg.text()).toBeTruthy();
+ const cookie=reg.headers()['set-cookie'].split(';')[0];
+ const name='Recommended wontons '+info.project.name;
+ const friend=await request.post('/api/friends',{headers:{Cookie:cookie},data:{displayName:'Wish Alex'}});
+ expect(friend.ok()).toBeTruthy();
+ const {profile}=await friend.json();
+ const saved=await request.post('/api/cuisine-wishes',{headers:{Cookie:cookie},data:{name,cuisine:'Chinese',friendProfileId:profile.id,friendRecommends:true,friendRating:5}});
+ expect(saved.ok()).toBeTruthy();
+ await page.goto('/');
+ await page.getByRole('button',{name:'Log in',exact:true}).click();
+ await page.getByPlaceholder('Email').fill(email);
+ await page.getByPlaceholder('Password').fill(password);
+ await page.locator('form').getByRole('button',{name:'Log in',exact:true}).click();
+ await expect(page.getByRole('heading',{name,exact:true})).toBeVisible();
+ await expect(page.getByText('Wish Alex recommends this · 5/5',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Filters',exact:true}).click();
+ await page.getByRole('combobox',{name:/Friend recommendations/}).selectOption('friends');
+ await page.getByRole('combobox',{name:/Specific friend/}).selectOption(profile.id);
+ await expect(page.getByRole('heading',{name,exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Filters',exact:true}).click();
+ await page.getByRole('button',{name:'My Collection',exact:true}).click();
+ await expect(page.getByRole('heading',{name,exact:true})).toBeVisible();
+ await expect(page.getByText('Want to try',{exact:true}).last()).toBeVisible();
+ await page.getByRole('button',{name:'Manage wish',exact:true}).click();
+ await expect(page.getByRole('heading',{name,exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Discover',exact:true}).click();
+ await expect(page.getByRole('heading',{name,exact:true})).toBeVisible();
+ await page.getByLabel('Account menu').click();
+ await page.getByRole('button',{name:'Log out',exact:true}).click();
+ await expect(page.getByRole('heading',{name,exact:true})).toHaveCount(0);
+});

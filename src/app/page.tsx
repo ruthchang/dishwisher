@@ -11,6 +11,7 @@ import {
   Dish,
   Restaurant,
 } from "@/data/dishes";
+import { isWantToTry } from "@/lib/collection-dishes";
 import DishCard from "@/components/DishCard";
 import FilterPanel from "@/components/FilterPanel";
 import AddDishModal from "@/components/AddDishModal";
@@ -63,6 +64,8 @@ export default function Home() {
   const [editingDish, setEditingDish] = useState<Dish | null>(null);
   const [draftDish, setDraftDish] = useState<MenuDraftDish | null>(null);
   const [userDishes, setUserDishes] = useState<Dish[]>([]);
+  const [collectionDishes, setCollectionDishes] = useState<Dish[]>([]);
+  const dataRequestVersion = useRef(0);
   const [userRestaurants, setUserRestaurants] = useState<UserRestaurantData>({});
   const [allCategories, setAllCategories] = useState<string[]>([]);
   const [allCuisines, setAllCuisines] = useState<string[]>([]);
@@ -90,10 +93,13 @@ export default function Home() {
   };
 
   const loadData = async () => {
+    const version = ++dataRequestVersion.current;
     const response = await fetch("/api/data");
     if (!response.ok) return;
     const data = await response.json();
-    setUserDishes(data.dishes || []);
+    if (version !== dataRequestVersion.current) return;
+    setUserDishes((data.dishes || []).map((dish: Dish) => ({ ...dish, friendRecommendations: [] })));
+    setCollectionDishes(data.collectionDishes || data.dishes || []);
     const restaurantMap: UserRestaurantData = Object.fromEntries(
       (data.restaurants || []).map((restaurant: Restaurant) => [
         restaurant.id,
@@ -108,7 +114,18 @@ export default function Home() {
     setAllTags(data.tags || []);
   };
 
-  const allDishes = useMemo(() => userDishes, [userDishes]);
+  // Re-read the collection when navigating back from Friends or General dishes.
+  const previousView = useRef(collectionView);
+  useEffect(() => {
+    const previous = previousView.current;
+    previousView.current = collectionView;
+    if (previous === collectionView || !currentUser) return;
+    if (["main", "wishes", "favorites", "recommended"].includes(collectionView)) {
+      void loadData();
+    }
+  }, [collectionView, currentUser]);
+
+  const allDishes = currentUser ? collectionDishes : userDishes;
 
   const allRestaurants = useMemo(() => {
     return Object.values(userRestaurants);
@@ -166,8 +183,14 @@ export default function Home() {
 
   const handleLogout = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
+    ++dataRequestVersion.current;
     setCurrentUser(null);
+    setCollectionDishes([]);
+    setUserDishes(prev => prev.map(d => ({ ...d, friendRecommendations: [] })));
     setUserRatings({});
+    setDishPreferences({});
+    setFriendId("");
+    setFriendFilter("all");
     await loadData();
   };
 
@@ -343,7 +366,7 @@ export default function Home() {
 
   const wishlistedDishes = useMemo(
     () =>
-      allDishes.filter((dish) => Boolean(dishPreferences[dish.id]?.wishlisted)),
+      allDishes.filter((dish) => isWantToTry(dish, Boolean(dishPreferences[dish.id]?.wishlisted))),
     [allDishes, dishPreferences]
   );
 
@@ -374,7 +397,9 @@ export default function Home() {
       const query = searchQuery.trim().toLowerCase();
       result = result.filter(
         (dish) =>
-          (displayMode === "menu" && (userRestaurants[dish.restaurantId]?.name || "Custom Restaurant").toLowerCase().includes(query)) ||
+          (displayMode === "menu" && (userRestaurants[dish.restaurantId]?.name || dish.customRestaurantName || "Custom Restaurant").toLowerCase().includes(query)) ||
+          (dish.customRestaurantName || "").toLowerCase().includes(query) ||
+          (dish.cuisine || "").toLowerCase().includes(query) ||
           dish.name.toLowerCase().includes(query) ||
           dish.description.toLowerCase().includes(query) ||
           dish.tags.some((tag) => tag.toLowerCase().includes(query))
@@ -390,7 +415,7 @@ export default function Home() {
     if (selectedCuisines.length > 0) {
       result = result.filter((dish) => {
         const restaurant = userRestaurants[dish.restaurantId];
-        return restaurant && selectedCuisines.includes(restaurant.cuisine);
+        return selectedCuisines.includes(dish.cuisine || restaurant?.cuisine || "");
       });
     }
 
@@ -410,7 +435,7 @@ export default function Home() {
       result = result.filter((dish) => !dish.rating || dish.rating === 0);
     }
 
-    if(collectionView==="main" && (friendFilter!=="all" || friendId)){
+    if(friendFilter!=="all" || friendId){
       result=result.filter(d=>{
         const friends=(d.friendRecommendations||[]).filter(f=>!friendId||f.id===friendId);
         return friends.length>0 && ((friendFilter!=="friends"&&friendFilter!=="unrated")||friends.some(f=>f.recommends)) && (friendFilter!=="high"||friends.some(f=>f.rating!=null&&f.rating>=4)) && (friendFilter!=="unrated"||!userRatings[d.id]);
@@ -446,7 +471,7 @@ export default function Home() {
     return result;
   }, [
     sourceDishes,
-    collectionView,friendFilter,friendId,userRatings,
+    friendFilter,friendId,userRatings,
     displayMode,
     searchQuery,
     selectedCategories,
@@ -457,6 +482,46 @@ export default function Home() {
     ratingFilter,
     userRestaurants,
   ]);
+
+  const removeRestaurantWishes = async (ids: string[]) => {
+    if (!confirm("Remove this saved wish? Any linked dish will remain.")) return false;
+    try {
+      for (const id of ids) {
+        const response = await fetch(`/api/wishes/${encodeURIComponent(id)}`, { method: "DELETE" });
+        if (!response.ok) throw new Error("Could not remove wish");
+      }
+      await loadData();
+      return true;
+    } catch {
+      alert("Could not remove the wish. Please try again.");
+      await loadData();
+      return false;
+    }
+  };
+
+  const renderDishCard = (dish: Dish) => (
+    <DishCard
+      key={dish.id}
+      dish={dish}
+      onRate={dish.pendingWish ? undefined : handleRateDish}
+      userRating={mounted ? userRatings[dish.id] : undefined}
+      isUserDish={dish.createdById === currentUser?.id}
+      onDelete={handleDeleteDish}
+      onEdit={handleStartEdit}
+      customRestaurant={userRestaurants[dish.restaurantId]}
+      isWishlisted={isWantToTry(dish, Boolean(dishPreferences[dish.id]?.wishlisted))}
+      isFavorited={Boolean(dishPreferences[dish.id]?.favorited)}
+      isRecommended={Boolean(dishPreferences[dish.id]?.recommended)}
+      onToggleWishlist={async value => {
+        if (!value && dish.linkedRestaurantWishIds?.length && !await removeRestaurantWishes(dish.linkedRestaurantWishIds)) return;
+        await updateDishPreference(dish.id, "wishlisted", value);
+      }}
+      onToggleFavorite={value => updateDishPreference(dish.id, "favorited", value)}
+      onToggleRecommended={value => updateDishPreference(dish.id, "recommended", value)}
+      onManageGeneral={dish.pendingWish?.kind === "cuisine" || (!dish.pendingWish && dish.cuisine && !dish.restaurantId && !dish.customRestaurantName) ? () => { setAddRequest(0); setCollectionView("cuisine"); } : undefined}
+      onRemoveWish={dish.pendingWish?.kind === "restaurant" ? () => { void removeRestaurantWishes([dish.pendingWish!.id]); } : undefined}
+    />
+  );
 
   const clearFilters = () => {
     setSearchQuery("");
@@ -475,7 +540,7 @@ export default function Home() {
     selectedCuisines.length > 0 ||
     selectedRestaurant ||
     minRating > 0 ||
-    ratingFilter !== "all" || (collectionView==="main" && (friendFilter!=="all"||Boolean(friendId)));
+    ratingFilter !== "all" || (friendFilter!=="all"||Boolean(friendId));
 
   return (
     <div className="min-h-screen bg-white">
@@ -579,6 +644,7 @@ export default function Home() {
             <div className="grid grid-cols-1 lg:grid-cols-[280px_minmax(0,1fr)] gap-6 items-start">
               <aside className={`${showFilters ? "block" : "hidden lg:block"}`}>
                 <div className="sticky top-24">
+                  {currentUser&&<div className="mb-3 rounded-xl border border-[#e7e5e4] p-3 space-y-2"><label className="block text-sm font-semibold">Friend recommendations<select className="block w-full border rounded p-2 mt-1" value={friendFilter} onChange={e=>setFriendFilter(e.target.value)}><option value="all">All dishes</option><option value="friends">Recommended by friends</option><option value="high">Friend rating 4+</option><option value="unrated">Recommended · not rated by me</option></select></label><label className="block text-sm">Specific friend<select className="block w-full border rounded p-2" value={friendId} onChange={e=>setFriendId(e.target.value)}><option value="">Any friend</option>{friendOptions.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label></div>}
                   <FilterPanel
                     searchQuery={searchQuery}
                     onSearchChange={setSearchQuery}
@@ -635,34 +701,12 @@ export default function Home() {
                   </div>
                 ) : displayMode === "cards" ? (
                   <div className="space-y-4">
-                    {filteredAndSortedDishes.map((dish) => (
-                      <DishCard
-                        key={dish.id}
-                        dish={dish}
-                        onRate={handleRateDish}
-                        userRating={mounted ? userRatings[dish.id] : undefined}
-                        isUserDish={dish.createdById === currentUser?.id}
-                        onDelete={handleDeleteDish}
-                        onEdit={handleStartEdit}
-                        customRestaurant={userRestaurants[dish.restaurantId]}
-                        isWishlisted={Boolean(dishPreferences[dish.id]?.wishlisted)}
-                        isFavorited={Boolean(dishPreferences[dish.id]?.favorited)}
-                        isRecommended={Boolean(dishPreferences[dish.id]?.recommended)}
-                        onToggleWishlist={(value) =>
-                          updateDishPreference(dish.id, "wishlisted", value)
-                        }
-                        onToggleFavorite={(value) =>
-                          updateDishPreference(dish.id, "favorited", value)
-                        }
-                        onToggleRecommended={(value) =>
-                          updateDishPreference(dish.id, "recommended", value)
-                        }
-                      />
-                    ))}
+                    {filteredAndSortedDishes.map(renderDishCard)}
                   </div>
                 ) : (
+                  <div className="space-y-4">
                   <MenuView
-                    dishes={filteredAndSortedDishes}
+                    dishes={filteredAndSortedDishes.filter(dish => !dish.pendingWish && !(dish.cuisine && !dish.restaurantId && !dish.customRestaurantName))}
                     restaurantsById={userRestaurants}
                     dishPreferences={dishPreferences}
                     onToggleWishlist={(dishId, value) =>
@@ -672,6 +716,8 @@ export default function Home() {
                       updateDishPreference(dishId, "favorited", value)
                     }
                   />
+                  {filteredAndSortedDishes.filter(dish => dish.pendingWish || (dish.cuisine && !dish.restaurantId && !dish.customRestaurantName)).map(renderDishCard)}
+                  </div>
                 )}
               </section>
             </div>
@@ -760,34 +806,12 @@ export default function Home() {
               ) : (
                 displayMode === "cards" ? (
                   <div className="space-y-4">
-                    {filteredAndSortedDishes.map((dish) => (
-                      <DishCard
-                        key={dish.id}
-                        dish={dish}
-                        onRate={handleRateDish}
-                        userRating={mounted ? userRatings[dish.id] : undefined}
-                        isUserDish={dish.createdById === currentUser?.id}
-                        onDelete={handleDeleteDish}
-                        onEdit={handleStartEdit}
-                        customRestaurant={userRestaurants[dish.restaurantId]}
-                        isWishlisted={Boolean(dishPreferences[dish.id]?.wishlisted)}
-                        isFavorited={Boolean(dishPreferences[dish.id]?.favorited)}
-                        isRecommended={Boolean(dishPreferences[dish.id]?.recommended)}
-                        onToggleWishlist={(value) =>
-                          updateDishPreference(dish.id, "wishlisted", value)
-                        }
-                        onToggleFavorite={(value) =>
-                          updateDishPreference(dish.id, "favorited", value)
-                        }
-                        onToggleRecommended={(value) =>
-                          updateDishPreference(dish.id, "recommended", value)
-                        }
-                      />
-                    ))}
+                    {filteredAndSortedDishes.map(renderDishCard)}
                   </div>
                 ) : (
+                  <div className="space-y-4">
                   <MenuView
-                    dishes={filteredAndSortedDishes}
+                    dishes={filteredAndSortedDishes.filter(dish => !dish.pendingWish && !(dish.cuisine && !dish.restaurantId && !dish.customRestaurantName))}
                     restaurantsById={userRestaurants}
                     dishPreferences={dishPreferences}
                     onToggleWishlist={(dishId, value) =>
@@ -797,6 +821,8 @@ export default function Home() {
                       updateDishPreference(dishId, "favorited", value)
                     }
                   />
+                  {filteredAndSortedDishes.filter(dish => dish.pendingWish || (dish.cuisine && !dish.restaurantId && !dish.customRestaurantName)).map(renderDishCard)}
+                  </div>
                 )
               )}
             </section>
@@ -923,3 +949,4 @@ export default function Home() {
     </div>
   );
 }
+

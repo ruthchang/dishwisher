@@ -8,6 +8,9 @@ export interface Restaurant {
 }
 
 export interface Dish {
+  cuisine?: string;
+  pendingWish?: { kind: "restaurant" | "cuisine"; id: string };
+  linkedRestaurantWishIds?: string[];
   friendRecommendations?: {id:string;name:string;rating:number|null;recommends:boolean;notes:string}[];
   friendProfileId?: string;
   friendName?: string;
@@ -147,3 +150,4 @@ export function createUserRestaurant(
     isUserCreated: true,
   };
 }
+
