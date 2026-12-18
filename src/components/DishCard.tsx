@@ -21,6 +21,8 @@ interface DishCardProps {
   onToggleWishlist?: (value: boolean) => void;
   onToggleFavorite?: (value: boolean) => void;
   onToggleRecommended?: (value: boolean) => void;
+  onManageGeneral?: () => void;
+  onRemoveWish?: () => void;
 }
 
 export default function DishCard({
@@ -37,11 +39,16 @@ export default function DishCard({
   onToggleWishlist,
   onToggleFavorite,
   onToggleRecommended,
+  onManageGeneral,
+  onRemoveWish,
 }: DishCardProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [localUserRating, setLocalUserRating] = useState(userRating || 0);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const restaurant = customRestaurant || getRestaurantById(dish.restaurantId);
+  const pending = Boolean(dish.pendingWish);
+  const general = Boolean(dish.cuisine && !dish.restaurantId && !dish.customRestaurantName);
+  const special = pending || general;
 
   const handleRate = (rating: number) => {
     setLocalUserRating(rating);
@@ -70,33 +77,34 @@ export default function DishCard({
         <div className="min-w-0 flex-1 p-4">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <Link href={`/dishes/${dish.id}`} className="block font-bold text-xl leading-tight text-[#2d1f1a] hover:underline">{dish.name}</Link>
-              <p className="text-sm text-[#0f766e] mt-1">{restaurant?.name || dish.customRestaurantName || "Custom Restaurant"}</p>
+              {special ? <h2 className="font-bold text-xl leading-tight text-[#2d1f1a]">{dish.name}</h2> : <Link href={`/dishes/${dish.id}`} className="block font-bold text-xl leading-tight text-[#2d1f1a] hover:underline">{dish.name}</Link>}
+              <p className="text-sm text-[#0f766e] mt-1">{restaurant?.name || dish.customRestaurantName || dish.cuisine || (pending ? "Restaurant not specified" : "Custom Restaurant")}</p>
             </div>
-            <details className="relative shrink-0">
+            {!special && <details className="relative shrink-0">
               <summary aria-label={`More actions for ${dish.name}`} className="list-none cursor-pointer min-w-11 min-h-11 flex items-center justify-center rounded-full hover:bg-[#f7f7f5] text-xl">⋯</summary>
               <div className="absolute right-0 top-full z-20 w-44 rounded-xl border border-[#e7e5e4] bg-white shadow-lg p-1">
                 <button type="button" aria-expanded={isExpanded} onClick={e=>{setIsExpanded(!isExpanded);e.currentTarget.closest("details")?.removeAttribute("open");}} className="block w-full text-left px-3 py-3 text-sm">{isExpanded ? "Hide details" : "Details and rating"}</button>
                 {isUserDish && onEdit && <button type="button" onClick={e=>{e.currentTarget.closest("details")?.removeAttribute("open");onEdit(dish);}} className="block w-full text-left px-3 py-3 text-sm">Edit dish</button>}
                 {isUserDish && onDelete && <button type="button" onClick={e=>{e.currentTarget.closest("details")?.removeAttribute("open");setShowDeleteConfirm(true);}} className="block w-full text-left px-3 py-3 text-sm text-[#b91c1c]">Remove dish</button>}
               </div>
-            </details>
+            </details>}
           </div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-3 text-sm">
-            {dish.reviewCount > 0 && dish.rating > 0 ? <span className="inline-flex items-center gap-1"><StarRating rating={dish.rating} size="sm" showValue /><span className="text-[#78716c] text-xs">Community · {dish.reviewCount}</span></span> : <span className="text-[#78716c] text-xs">No community ratings yet</span>}
+            {pending ? <span className="font-semibold text-[#0f766e]">Want to try</span> : general ? <span className="text-[#78716c]">General dish</span> : dish.reviewCount > 0 && dish.rating > 0 ? <span className="inline-flex items-center gap-1"><StarRating rating={dish.rating} size="sm" showValue /><span className="text-[#78716c] text-xs">Community · {dish.reviewCount}</span></span> : <span className="text-[#78716c] text-xs">No community ratings yet</span>}
             {dish.price != null && <span className="font-semibold text-[#2d1f1a]">${dish.price.toFixed(2)}</span>}
           </div>
-          {localUserRating > 0 && <p className="text-sm mt-2 text-[#0f766e]">Your rating: {localUserRating}/5</p>}
+          {pending && dish.customRestaurantAddress && <p className="mt-1 text-xs text-[#78716c]">{dish.customRestaurantAddress}</p>}
+          {!pending && localUserRating > 0 && <p className="text-sm mt-2 text-[#0f766e]">Your rating: {localUserRating}/5</p>}
           {Boolean(dish.friendRecommendations?.length) && <div className="mt-3 text-sm text-[#5b463f]"><p className="font-semibold">Friend opinions</p>{dish.friendRecommendations!.slice(0,2).map(f=><div key={f.id}><p>{f.name}{f.recommends?" recommends this":""}{f.rating!=null?` · ${f.rating}/5`:""}{!f.recommends&&f.rating==null&&!f.notes?" · Opinion not specified":""}</p>{f.notes&&<p className="text-xs">{f.notes}</p>}</div>)}{dish.friendRecommendations!.length>2&&<details><summary className="cursor-pointer text-[#0f766e]">+{dish.friendRecommendations!.length-2} more</summary>{dish.friendRecommendations!.slice(2).map(f=><div key={f.id}>{f.name}{f.recommends?" recommends this":""}{f.rating!=null?` · ${f.rating}/5`:""}{f.notes&&<p className="text-xs">{f.notes}</p>}</div>)}</details>}</div>}
           {dish.description && <p className="text-[#5b463f] text-sm mt-2 line-clamp-2">{dish.description}</p>}
           <div className="flex items-center justify-between gap-2 mt-3">
-            <WishFavoriteControls wishlisted={Boolean(isWishlisted)} favorited={Boolean(isFavorited)} recommended={Boolean(isRecommended)} onToggleWishlist={()=>onToggleWishlist?.(!isWishlisted)} onToggleFavorite={()=>onToggleFavorite?.(!isFavorited)} onToggleRecommended={onToggleRecommended ? ()=>onToggleRecommended(!isRecommended) : undefined} />
-            <button type="button" aria-expanded={isExpanded} onClick={()=>setIsExpanded(!isExpanded)} className="min-h-11 px-2 text-sm font-semibold text-[#0f766e]">{isExpanded ? "Less" : "Rate / details"}</button>
+            {!pending && <WishFavoriteControls wishlisted={Boolean(isWishlisted)} favorited={Boolean(isFavorited)} recommended={Boolean(isRecommended)} onToggleWishlist={()=>onToggleWishlist?.(!isWishlisted)} onToggleFavorite={()=>onToggleFavorite?.(!isFavorited)} onToggleRecommended={onToggleRecommended ? ()=>onToggleRecommended(!isRecommended) : undefined} />}
+            {special ? <div className="flex items-center gap-3">{onManageGeneral && <button type="button" className="min-h-11 text-sm font-semibold text-[#0f766e]" onClick={onManageGeneral}>{pending ? "Manage wish" : "Manage dish"}</button>}{onRemoveWish && <button type="button" className="min-h-11 text-sm text-[#b91c1c]" onClick={onRemoveWish}>Remove wish</button>}</div> : <button type="button" aria-expanded={isExpanded} onClick={()=>setIsExpanded(!isExpanded)} className="min-h-11 px-2 text-sm font-semibold text-[#0f766e]">{isExpanded ? "Less" : "Rate / details"}</button>}
           </div>
         </div>
       </div>
 
-      {isExpanded && (
+      {isExpanded && !special && (
         <div className="px-5 pb-5 pt-0 border-t border-[#e7e5e4]">
           <div className="pt-4">
             {restaurant?.address && (
@@ -193,3 +201,4 @@ export default function DishCard({
     </div>
   );
 }
+

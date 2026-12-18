@@ -128,3 +128,33 @@ test('recommendation lifecycle and account isolation',async()=>{
  assert.equal(await db.cuisineWish.count({where:{ownerId:recipient.id}}),1);
  }finally{await db.$disconnect();}
 });
+
+
+test('unified collection projects private wishes, general dishes and linked recommendations',async()=>{
+ const password='test-only-password-123';
+ const {cookie}=await call('/api/auth/register',{name:'Collection owner',email:'collection-owner@example.test',password});
+ const other=await call('/api/auth/register',{name:'Collection other',email:'collection-other@example.test',password});
+ const {data:{profile}}=await call('/api/friends',{displayName:'Collection friend'},cookie,201);
+ await call('/api/cuisine-wishes',{name:'Untried noodles',cuisine:'Thai',friendProfileId:profile.id,friendRating:5,friendRecommends:true,friendNotes:'Order this'},cookie);
+ const restaurantWish=(await call('/api/wishes',{name:'Untried dumplings',restaurantName:'Sample Cafe',friendProfileId:profile.id},cookie)).data;
+ const general=(await call('/api/cuisine-dishes',{name:'Tried noodles',cuisine:'Thai',rating:4},cookie,201)).data;
+ const wish=(await call('/api/cuisine-wishes',undefined,cookie)).data.wishes.find(w=>w.name==='Untried noodles');
+ let data=(await call('/api/data',undefined,cookie)).data;
+ const pending=data.collectionDishes.find(d=>d.pendingWish?.id===wish.id);
+ assert.equal(pending.cuisine,'Thai');
+ assert.equal(pending.rating,0);
+ assert.deepEqual(pending.friendRecommendations,[{id:profile.id,name:'Collection friend',rating:5,recommends:true,notes:'Order this'}]);
+ assert.equal(data.collectionDishes.find(d=>d.pendingWish?.id===restaurantWish.id).friendRecommendations[0].recommends,true);
+ assert.ok(data.collectionDishes.some(d=>d.id===general.id));
+ assert.ok(!data.dishes.some(d=>d.id===general.id||d.pendingWish));
+ for (const otherCookie of [undefined,other.cookie]){
+   const otherData=(await call('/api/data',undefined,otherCookie)).data;
+   assert.ok(!otherData.collectionDishes.some(d=>d.id===general.id||d.pendingWish?.id===wish.id||d.pendingWish?.id===restaurantWish.id));
+ }
+ await call('/api/cuisine-wishes',{action:'link',id:wish.id,dishId:general.id},cookie);
+ data=(await call('/api/data',undefined,cookie)).data;
+ assert.ok(!data.collectionDishes.some(d=>d.pendingWish?.id===wish.id));
+ assert.equal(data.collectionDishes.filter(d=>d.id===general.id).length,1);
+ assert.equal(data.collectionDishes.find(d=>d.id===general.id).friendRecommendations[0].recommends,true);
+ assert.equal(data.userRatings[general.id],4);
+});
