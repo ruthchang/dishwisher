@@ -1,0 +1,39 @@
+# DishWisher — roadmap and Codex handoff
+
+## Verified checkpoint — 2026-12-19
+
+- Repo: `ruthchang/dishwisher`, default branch `main`. Production: [dishwisher.com](https://dishwisher.com), Vercel project `dishwisher`. PostgreSQL is hosted by Supabase. Account secrets and database contents are deliberately omitted.
+- Latest application commit verified on `main` and the production hostname on 2026-12-19: `aa988177720660953e468d3bfe244721f0115938` (PR [#17](https://github.com/ruthchang/dishwisher/pull/17), squash merged). Vercel reported production READY, matching this SHA. This is an application baseline, not the SHA of later documentation-only commits; recheck at the start of a task.
+- PR #17 head `c53704a9074f351c424b6bf80b6eba5818739aa9`: 4/4 local collection-projection tests and strict helper type-check passed; Vercel preview build passed; dependency audit passed; GitHub Functional tests [run 50198420984](https://github.com/ruthchang/dishwisher/actions/runs/50198420984) succeeded (2/2 API test suites and 8/8 Chromium/WebKit browser scenarios). Production READY and no error/fatal runtime log groups observed immediately after release on Dec 17 Pacific. The old PR description is a draft-era snapshot; observed checks and merge are authoritative.
+- What changed: friend-recommended wishes and private general dishes now enter the unified Discover/Want-to-try collection, friend filters apply, and explicitly linked wishes are collapsed onto existing dishes. No database migration in #17. Pending cards manage wishes rather than calling real-dish mutation routes.
+- User's actual personal records and a physical iPhone were **not** exercised by the automated checks. No assertion that the user has accepted the live UI. Ask for a brief smoke test only if needed; otherwise use disposable data and available cloud/browser tools.
+
+## Earlier milestones
+
+- PR #14: independent recommendation/rating/notes consistently across restaurant and cuisine flows; additive schema changes applied/verified during earlier development. Verify current schema/migrations rather than reapplying historical commands.
+- PR #15/#16: Friends search/sort, counts, opinion filters, detail navigation and edit, restaurant collection navigation; merged.
+- PR #8: mobile browser regression for actual create/edit/bookmark flows; merged.
+- PR #9–#13: dependency auditing and compatible framework/Prisma updates. Prisma 7.10.1 / adapter-pg; security review remains ongoing, not a permanent clean bill of health.
+
+## Code map
+
+| Area | Files / routes |
+|---|---|
+| Home, navigation, collections, filters | `src/app/page.tsx`, `src/components/DishCard.tsx`, `src/components/MenuView.tsx`, `src/components/FilterPanel.tsx` |
+| Unified collection read model | `src/app/api/data/route.ts`, `src/lib/collection-dishes.ts`, `src/data/dishes.ts` |
+| Cuisine / restaurant wishes | `src/components/CuisineWishes.tsx`, `src/app/api/cuisine-wishes/route.ts`, `src/app/api/cuisine-dishes/route.ts`, `src/app/api/wishes/route.ts`, `src/app/api/wishes/[id]/route.ts` |
+| Friends and opinions | `src/components/FriendRecommendations.tsx`, `src/components/FriendRatingEditor.tsx`, `src/app/api/friends/`, `src/app/dishes/[id]/` |
+| Restaurant lookup and entries | `src/app/api/restaurants/search/route.ts`, `src/components/RestaurantEntries.tsx`, `src/components/ManageRestaurants.tsx`, `src/lib/restaurant-label.ts` |
+| Auth and persistence | `src/lib/auth.ts`, `src/lib/db.ts`, `prisma/schema.prisma`, `prisma.config.ts` |
+| Tests and CI | `tests/collection-dishes.test.mjs`, `tests/functional.mjs`, `tests/browser.spec.mjs`, `tests/https-proxy.mjs`, `.github/workflows/functional.yml` |
+
+## Next steps (not automatic scope expansion)
+
+1. On opening a new Codex task, read AGENTS.md and the four handoff docs; verify git/deployment state and environment setup. Reproduce the current issue before changing code.
+2. Continue from PR #17: confirm a wish created or modified in General dishes refreshes in Discover and Want to try, filter behavior, pending management, linked record visibility, and account isolation. If a user reports a missing wish or duplicate, examine source rows and explicit links using test fixtures, not personal production records.
+3. Preserve already accepted layout and workflows. Useful follow-up QA if requested: physical iPhone/browser home-screen behavior, small-screen filters and actions, restaurant search location disambiguation, friend opinion removal, and regression checks on add/edit/wish/rating flows.
+4. Ask the owner to prioritize additional product features; no unapproved redesign, database project migration or production changes are part of this handoff.
+
+## Codex environment setup
+
+Use Node 22 (recent patches support type stripping; Node 24 is also suitable for the pure collection tests), npm and a disposable PostgreSQL 16 database with a dedicated local connection URL. Mirror CI, not production. Install the pinned Playwright runner and Chromium/WebKit if end-to-end testing is needed. Never copy production secrets or data into the cloud workspace. Configure any needed integration credentials separately with authorized scoped access. See RELEASE_CHECKLIST.md for commands. If Vercel/Supabase connections are not available inside a Codex task, continue source/tests with local fixtures and report the inventory gap; do not assume connected plugins transfer automatically.
