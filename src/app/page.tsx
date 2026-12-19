@@ -255,7 +255,9 @@ export default function Home() {
       const payload = await response.json().catch(() => ({}));
       throw new Error(payload.error || "Could not save dish.");
     }
-    await loadData();
+    if (updatedDish.rating !== (userRatings[updatedDish.id] ?? 0)) {
+      await handleRateDish(updatedDish.id, updatedDish.rating);
+    }
     setEditingDish(null);
     return updatedDish.id;
   };
@@ -265,13 +267,14 @@ export default function Home() {
     preferences: { wishlisted: boolean; favorited: boolean; recommended?: boolean }
   ) => {
     for (const [type, value] of Object.entries(preferences) as Array<
-      ["wishlisted" | "favorited", boolean]
+      ["wishlisted" | "favorited" | "recommended", boolean]
     >) {
-      await fetch("/api/dishes/preferences", {
+      const saved = await fetch("/api/dishes/preferences", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ dishId, type, value }),
       });
+      if (!saved.ok) throw new Error("Could not save your dish preferences.");
     }
     await loadData();
   };
@@ -443,7 +446,13 @@ export default function Home() {
     }
     switch (sortBy) {
       case "rating-desc":
-        result.sort((a, b) => b.rating - a.rating);
+        result.sort((a, b) => {
+          if (collectionView === "recommended") {
+            const topPicks = Number(userRatings[b.id] === 5) - Number(userRatings[a.id] === 5);
+            if (topPicks) return topPicks;
+          }
+          return b.rating - a.rating;
+        });
         break;
       case "rating-asc":
         result.sort((a, b) => a.rating - b.rating);
@@ -471,7 +480,7 @@ export default function Home() {
     return result;
   }, [
     sourceDishes,
-    friendFilter,friendId,userRatings,
+    friendFilter,friendId,userRatings,collectionView,
     displayMode,
     searchQuery,
     selectedCategories,
@@ -848,6 +857,8 @@ export default function Home() {
             ? {
                 wishlisted: Boolean(dishPreferences[editingDish.id]?.wishlisted),
                 favorited: Boolean(dishPreferences[editingDish.id]?.favorited),
+                recommended: Boolean(dishPreferences[editingDish.id]?.recommended),
+                myRating: userRatings[editingDish.id] ?? 0,
               }
             : undefined
         }

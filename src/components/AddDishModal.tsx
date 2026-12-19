@@ -5,6 +5,7 @@ import FriendRatingEditor from "./FriendRatingEditor";
 
 import { useState, useEffect } from "react";
 import { Dish, Restaurant } from "@/data/dishes";
+import PersonalRecommendation from "@/components/PersonalRecommendation";
 import StarRating from "./StarRating";
 import RotatableImage from "./RotatableImage";
 import WishFavoriteControls from "./WishFavoriteControls";
@@ -21,11 +22,14 @@ interface AddDishModalProps {
   onSaveDishPreferences?: (dishId: string, preferences: {
     wishlisted: boolean;
     favorited: boolean;
+    recommended: boolean;
   }) => Promise<void> | void;
   editingDish?: Dish | null;
   initialPreferences?: {
+    myRating: number;
     wishlisted: boolean;
     favorited: boolean;
+    recommended: boolean;
   };
   initialDraft?: MenuDraftDish | null;
   existingCategories: string[];
@@ -92,6 +96,7 @@ export default function AddDishModal({
     null
   );
   const [wishlisted, setWishlisted] = useState(false);
+  const [recommended, setRecommended] = useState(false);
   const [favorited, setFavorited] = useState(false);
   const [showRestaurantSuggestions, setShowRestaurantSuggestions] = useState(false);
   const selectedExistingRestaurant = restaurantId
@@ -201,6 +206,7 @@ export default function AddDishModal({
       }
       setDescription(initialDraft ? `Imported from menu: ${initialDraft.sourceLine}` : "");
       setWishlisted(initialPreferences?.wishlisted || false);
+      setRecommended(initialPreferences?.recommended ?? false);
       setFavorited(initialPreferences?.favorited || false);
       setShowRestaurantSuggestions(false);
     }
@@ -209,7 +215,7 @@ export default function AddDishModal({
       setName(editingDish.name);
       setDescription(editingDish.description);
       setPrice(editingDish.price?.toString() || "");
-      setRating(editingDish.rating);
+      setRating(initialPreferences?.myRating ?? 0);
       setTags(editingDish.tags);
       setImageUrl(editingDish.imageUrl || "");
       setImageError("");
@@ -259,6 +265,7 @@ export default function AddDishModal({
         setSelectedYelpMatch(null);
       }
       setWishlisted(initialPreferences?.wishlisted || false);
+      setRecommended(initialPreferences?.recommended ?? false);
       setFavorited(initialPreferences?.favorited || false);
       setShowRestaurantSuggestions(false);
     }
@@ -290,6 +297,7 @@ export default function AddDishModal({
     setYelpMatches([]);
     setSelectedYelpMatch(null);
     setWishlisted(false);
+    setRecommended(false);
     setFavorited(false);
     setShowRestaurantSuggestions(false);
   };
@@ -711,6 +719,7 @@ export default function AddDishModal({
           onSaveDishPreferences(savedDishId, {
             wishlisted: entryMode === "wish" || wishlisted,
             favorited,
+            recommended: entryMode === "review" && recommended,
           })
         );
       }
@@ -1002,6 +1011,7 @@ export default function AddDishModal({
                     allowClear
                   />
                   <button type="button" aria-pressed={rating === 0} onClick={() => setRating(0)} className={`mt-2 min-h-11 px-3 rounded-lg text-sm border ${rating === 0 ? "bg-[#ccfbf1] text-[#0f766e]" : "text-[#5b463f]"}`}>Not yet rated</button>
+                  <PersonalRecommendation rating={rating} recommended={recommended} onChange={setRecommended} />
                 </div>
               </div>
 

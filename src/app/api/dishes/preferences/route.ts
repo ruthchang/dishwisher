@@ -20,34 +20,11 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ error: "Invalid payload." }, { status: 400 });
   }
 
-  const dish = await db.dish.findUnique({ where: { id: dishId }, select: { id: true } });
+  const dish = await db.dish.findUnique({ where: {
+    id: dishId,
+    OR: [{ cuisine: null }, { restaurantId: { not: null } }, { customRestaurantName: { not: null } }, { createdById: user.id }],
+  }, select: { id: true } });
   if (!dish) return NextResponse.json({ error: "Dish not found." }, { status: 404 });
-
-  const existing = await db.userDishPreference.findUnique({
-    where: {
-      userId_dishId: {
-        userId: user.id,
-        dishId,
-      },
-    },
-  });
-
-  const baseData = existing
-    ? {
-        wishlisted: existing.wishlisted,
-        favorited: existing.favorited,
-        recommended: existing.recommended,
-      }
-    : {
-        wishlisted: false,
-        favorited: false,
-        recommended: false,
-      };
-
-  const nextData = {
-    ...baseData,
-    [type]: value,
-  };
 
   const record = await db.userDishPreference.upsert({
     where: {
@@ -56,11 +33,11 @@ export async function PATCH(req: Request) {
         dishId,
       },
     },
-    update: nextData,
+    update: { [type]: value },
     create: {
       userId: user.id,
       dishId,
-      ...nextData,
+      [type]: value,
     },
   });
 

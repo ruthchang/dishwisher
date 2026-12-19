@@ -158,3 +158,29 @@ test('unified collection projects private wishes, general dishes and linked reco
  assert.equal(data.collectionDishes.find(d=>d.id===general.id).friendRecommendations[0].recommends,true);
  assert.equal(data.userRatings[general.id],4);
 });
+
+test('personal recommendations are independent and account scoped',async()=>{
+ const password='test-only-password-123';
+ const {cookie}=await call('/api/auth/register',{name:'Reviewer',email:'reviewer@example.test',password});
+ const other=await call('/api/auth/register',{name:'Other',email:'viewer@example.test',password});
+ const {data:{id}}=await call('/api/dishes',{name:'Top noodles',restaurantId:'custom-top',customRestaurantName:'Top cafe'},cookie);
+ const recommend=(dishId,session)=>fetch(base+'/api/dishes/preferences',{
+  method:'PATCH',headers:{'Content-Type':'application/json',...(session?{Cookie:session}:{})},
+  body:JSON.stringify({dishId,type:'recommended',value:true}),
+ });
+ assert.equal((await recommend(id)).status,401);
+ assert.equal((await recommend(id,cookie)).status,200);
+ const detail=async session=>(await call('/api/dishes/'+id,undefined,session)).data;
+ assert.equal((await detail(cookie)).myRecommendation,true);
+ assert.equal((await detail(cookie)).dish.reviewCount,0);
+ await call('/api/ratings',{dishId:id,rating:5},cookie);
+ assert.equal((await detail(cookie)).myRecommendation,true);
+ for(const viewer of [undefined,other.cookie]){
+  assert.equal((await detail(viewer)).myRecommendation,false);
+  assert.equal((await call('/api/data',undefined,viewer)).data.dishPreferences[id],undefined);
+ }
+ const general=(await call('/api/cuisine-dishes',{name:'Private noodles',cuisine:'Thai',rating:5},cookie,201)).data;
+ assert.equal((await recommend(general.id,other.cookie)).status,404);
+ await call('/api/dishes/'+general.id,undefined,other.cookie,404);
+ assert.equal((await recommend(general.id,cookie)).status,200);
+});

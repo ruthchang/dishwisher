@@ -21,3 +21,7 @@ Curated from reported issues and verified changes as of 2026-12-19. Reproduce an
 ## Verification history
 
 PR #17 (Dec 17 Pacific): collection helper 4/4, Vercel preview build and dependency audit successful; API 2/2 and browser 8/8, including unified friend wishes in Chromium/WebKit. Merged to `aa988177`; Vercel production confirmed READY. Earlier PR details in Git history/PRs may predate completed checks. New changes require their own evidence.
+
+## Personal recommendation coverage
+
+The restaurant form regression checks five stars plus a recommendation, editing, reload, removing the endorsement while retaining the score, recommending again from the review page, and lowering the rating without losing the endorsement. Functional coverage checks recommendation-only saves, anonymous and second-account isolation, and private general dishes.
