@@ -186,9 +186,23 @@ test('friend wishes appear among dishes and in Want to try',async ({page,request
  await expect(page.getByText('Want to try',{exact:true}).last()).toBeVisible();
  await page.getByRole('button',{name:'Manage wish',exact:true}).click();
  await expect(page.getByRole('heading',{name,exact:true})).toBeVisible();
- await page.getByRole('button',{name:'Discover',exact:true}).click();
- await expect(page.getByRole('heading',{name,exact:true})).toBeVisible();
+ const editedName=name+' with chili oil';
+ const originalHeading=page.getByRole('heading',{name,exact:true});
+ const editedHeading=page.getByRole('heading',{name:editedName,exact:true});
+ await page.getByRole('article').filter({has:originalHeading}).getByRole('button',{name:'Edit',exact:true}).click();
+ await page.getByLabel('Dish name',{exact:true}).fill(editedName);
+ await page.getByRole('button',{name:'Save wish',exact:true}).click();
+ await expect(editedHeading).toBeVisible();
+ for(const tab of ['Discover','My Collection']){
+  await page.getByRole('button',{name:tab,exact:true}).click();
+  await expect(page.getByRole('heading',{name:tab==='Discover'?'Dishes':'Wish List',exact:true})).toBeVisible();
+  await expect(editedHeading).toBeVisible();
+  await expect(originalHeading).toHaveCount(0);
+  await expect(page.getByText('Wish Alex recommends this · 5/5',{exact:true})).toBeVisible();
+ }
  await page.getByLabel('Account menu').click();
  await page.getByRole('button',{name:'Log out',exact:true}).click();
- await expect(page.getByRole('heading',{name,exact:true})).toHaveCount(0);
+ await expect(editedHeading).toHaveCount(0);
+ await page.getByRole("button",{name:"Discover",exact:true}).click();
+ await expect(editedHeading).toHaveCount(0);
 });

@@ -5,6 +5,7 @@ Curated from reported issues and verified changes as of 2026-12-19. Reproduce an
 | Prior issue / decision | Expected behavior | Relevant source or test |
 |---|---|---|
 | Friend-recommended wishes missing from main dishes | Pending cuisine and restaurant wishes visible among other dishes and Want to try; private general dishes shown to owner | `collection-dishes.ts`, `api/data/route.ts`, `collection-dishes.test.mjs`, API/browser tests in PR #17 |
+| Refresh after editing a wish in General dishes | Rename a pending wish through Manage wish with friend filters active. Discover and Want to try must show the edited name once, retain the recommendation and rating, and hide the wish after logout. | `tests/browser.spec.mjs` friend wishes scenario |
 | Duplicate wishes when linked | Explicit link collapses into real card; actual ratings retained, friend recommendation/notes carried over; missing link still leaves pending wish; name similarity alone is not a link | `collection-dishes.test.mjs`; unified collection API test |
 | Opinion filters omitted wishes or behaved inconsistently | Specific friend, endorsement, high rating and recommended-unrated filters accurately use explicit friend opinion on actual and pending cards | `page.tsx`, browser tests for mobile discovery and friend wishes |
 | Cannot remove friend opinion | Editing/clearing should distinguish recommendation, numerical rating and notes; preserve independent fields; owner-only mutation | `FriendRatingEditor.tsx`, `api/friends/ratings`, recommendation lifecycle tests |
