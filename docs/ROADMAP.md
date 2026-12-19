@@ -47,3 +47,7 @@ Local checks passed for collection projection (4/4), API (2/2) and mobile Chromi
 ## Personal top picks — local candidate
 
 Branch `feature/personal-top-picks` adds personal recommendations to add/edit and review forms and highlights five-star recommendations. No schema change. Collection 4/4, API 3/3 and mobile Chromium 4/4 passed locally using the setup above. Webpack with local font fixtures passed. The same lint findings remain. Standard build, WebKit, physical iPhone and preview checks remain outstanding. No deployment.
+
+## Release checks for personal top picks
+
+Bundled Geist Sans and Mono from the pinned geist package to avoid fetching fonts during the build. The standard Turbopack build and TypeScript passed locally with Node 22 and Prisma client generation using the existing offline setup. Disposable PostgreSQL 16 checks passed for collection projection (4/4), API (3/3) and system Chromium (5/5). The new 320px test confirms the owner's top pick ranks ahead of a dish with a higher community average. Additional mobile checks at 320, 375 and 390px showed no horizontal overflow. The production dependency audit was clean. The full audit still reported a moderate semver advisory. The local network denied the Playwright WebKit download. WebKit, physical iPhone and hosted preview verification remain pending.

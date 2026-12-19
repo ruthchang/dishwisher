@@ -230,3 +230,36 @@ test('friend wishes appear among dishes and in Want to try',async ({page,request
  await page.getByRole("button",{name:"Discover",exact:true}).click();
  await expect(editedHeading).toHaveCount(0);
 });
+
+test('five-star recommendations lead My Collection on narrow screens', async ({page},info)=>{
+ const email='picks-'+info.project.name+'-'+Date.now()+'@example.test';
+ const registration=await page.request.post('/api/auth/register',{data:{name:'Mobile reviewer',email,password:'test-only-password-123'}});
+ expect(registration.ok()).toBeTruthy();
+ for(const [name,rating] of [['Four stars',4],['Five stars',5]]){
+  const dish=await page.request.post('/api/dishes',{data:{name,rating,restaurantId:'custom-mobile',customRestaurantName:'Mobile cafe'}});
+  expect(dish.ok()).toBeTruthy();
+  const {id}=await dish.json();
+  if(rating===5){
+   // Give the top pick a lower community average than the four-star dish.
+   const other=await page.context().browser().newContext({baseURL:'https://localhost:3443',ignoreHTTPSErrors:true});
+   try {
+    expect((await other.request.post('/api/auth/register',{data:{name:'Second reviewer',email:'other-'+email,password:'test-only-password-123'}})).ok()).toBeTruthy();
+    expect((await other.request.post('/api/ratings',{data:{dishId:id,rating:1}})).ok()).toBeTruthy();
+   } finally {await other.close();}
+  }
+  const saved=await page.request.patch('/api/dishes/preferences',{data:{dishId:id,type:'recommended',value:true}});
+  expect(saved.ok()).toBeTruthy();
+ }
+ await page.setViewportSize({width:320,height:568});
+ await page.goto('/');
+ await page.getByRole('button',{name:'My Collection',exact:true}).click();
+ await page.getByRole('button',{name:'Recommended',exact:true}).click();
+ const cards=page.locator('.panel-card').filter({has:page.getByRole('link',{name:/^(Four|Five) stars$/})});
+ await expect(cards).toHaveCount(2);
+ await expect(cards.first()).toContainText('Your top pick');
+ await expect(cards.last()).not.toContainText('Your top pick');
+ const toggle=cards.first().getByRole('button',{name:'Recommend',exact:true});
+ await toggle.scrollIntoViewIfNeeded();
+ await expect(toggle).toBeInViewport();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
