@@ -11,7 +11,7 @@ import RotatableImage from "./RotatableImage";
 import WishFavoriteControls from "./WishFavoriteControls";
 import type { MenuDraftDish } from "@/lib/menu-import";
 
-const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024;
+import { SERVER_UPLOAD_LIMIT, PHOTO_LIMIT as MAX_IMAGE_SIZE_BYTES } from "@/lib/photo-upload";
 const MAX_IMAGE_DIMENSION = 1600;
 const TARGET_IMAGE_SIZE_BYTES = 1200 * 1024;
 interface AddDishModalProps {
@@ -303,61 +303,39 @@ export default function AddDishModal({
   };
 
   const uploadImageToS3 = async (file: File): Promise<string | null> => {
-    const presignResponse = await fetch("/api/uploads/presign", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        fileName: file.name,
-        contentType: file.type,
-        fileSize: file.size,
-      }),
-    });
-
-    if (presignResponse.status === 501) {
-      // S3 not configured on this deployment; caller can fallback to local preview storage.
-      return null;
-    }
-
-    if (!presignResponse.ok) {
-      const payload = await presignResponse.json().catch(() => ({}));
-      throw new Error(payload.error || "Unable to prepare image upload.");
-    }
-
-    const { uploadUrl, fileUrl, debug } = await presignResponse.json();
-    console.debug("[DishWisher] upload presign", {
-      fileUrl,
-      debug,
-    });
-    let uploadResponse: Response;
+    const direct = file.size > SERVER_UPLOAD_LIMIT;
+    const failure = "Couldn’t upload this photo. Please try again or choose a smaller photo.";
     try {
-      uploadResponse = await fetch(uploadUrl, {
-        method: "PUT",
-        headers: {
-          "Content-Type": file.type,
-        },
-        body: file,
-      });
+      const response = direct
+        ? await fetch("/api/uploads/presign", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contentType: file.type,
+              fileSize: file.size,
+              checksum: btoa(String.fromCharCode(...new Uint8Array(
+                await crypto.subtle.digest("SHA-256", await file.arrayBuffer())
+              ))),
+            }),
+          })
+        : await fetch("/api/uploads", {
+            method: "POST",
+            headers: { "Content-Type": file.type },
+            body: file,
+          });
+      if (response.status === 501) return null;
+      if (response.status === 401) throw new Error("Please log in again to upload a photo.");
+      if (!response.ok) throw new Error(failure);
+      const { uploadUrl, fileUrl } = await response.json();
+      if (direct) {
+        const result = await fetch(uploadUrl, { method: "PUT", body: file });
+        if (!result.ok) throw new Error(failure);
+      }
+      return fileUrl;
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Unknown error";
-      throw new Error(
-        `Image upload could not reach S3 (${message}). Check bucket CORS AllowedOrigins for this app origin and ensure PUT is allowed.`
-      );
+      if (error instanceof TypeError) throw new Error(failure);
+      throw error;
     }
-
-    if (!uploadResponse.ok) {
-      const responseBody = await uploadResponse.text().catch(() => "");
-      throw new Error(
-        `Upload failed (${uploadResponse.status}). Check S3 bucket CORS and IAM PutObject permissions.${
-          responseBody ? ` S3 response: ${responseBody.slice(0, 200)}` : ""
-        }`
-      );
-    }
-
-    console.debug("[DishWisher] upload complete", {
-      status: uploadResponse.status,
-      fileUrl,
-    });
-    return fileUrl as string;
   };
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {

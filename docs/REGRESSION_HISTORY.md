@@ -25,3 +25,9 @@ PR #17 (Dec 17 Pacific): collection helper 4/4, Vercel preview build and depende
 ## Personal recommendation coverage
 
 The restaurant form regression checks five stars plus a recommendation, editing, reload, removing the endorsement while retaining the score, recommending again from the review page, and lowering the rating without losing the endorsement. Functional coverage checks recommendation-only saves, anonymous and second-account isolation, and private general dishes.
+
+## Photo upload failures
+
+A browser “Load failed” during the direct PUT cannot establish whether CORS or storage rejected the request. The pinned AWS SDK also generated a CRC32 for an empty body when presigning without a checksum. Send prepared JPEGs and GIFs up to 4 MiB through the authenticated app route. Larger files through 5 MiB still need a direct PUT with the actual file checksum and a permitted browser origin. Keep provider details out of user-facing errors.
+
+The browser regression simulates a failed library upload followed by a camera retry. API tests cover session and media type checks. Verify real storage and iPhone behavior separately using an approved test environment.

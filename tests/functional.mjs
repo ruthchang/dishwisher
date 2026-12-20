@@ -184,3 +184,13 @@ test('personal recommendations are independent and account scoped',async()=>{
  await call('/api/dishes/'+general.id,undefined,other.cookie,404);
  assert.equal((await recommend(general.id,cookie)).status,200);
 });
+
+test('photo uploads require a session and reject unsupported bodies',async()=>{
+ const upload=(type,cookie)=>fetch(base+'/api/uploads',{
+  method:'POST',headers:{'Content-Type':type,...(cookie?{Cookie:cookie}:{})},body:'invalid',
+ });
+ assert.equal((await upload('image/jpeg')).status,401);
+ const {cookie}=await call('/api/auth/register',{name:'Photo tester',email:'photo-api@example.test',password:'test-only-password-123'});
+ assert.equal((await upload('text/plain',cookie)).status,415);
+ assert.equal((await upload('image/svg+xml',cookie)).status,415);
+});

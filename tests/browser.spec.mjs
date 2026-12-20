@@ -263,3 +263,28 @@ test('five-star recommendations lead My Collection on narrow screens', async ({p
  await expect(toggle).toBeInViewport();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+test('photo library and camera upload through the app and recover from a failed save',async ({page},info)=>{
+ const email='photo-'+info.project.name+'-'+Date.now()+'@example.test';
+ expect((await page.request.post('/api/auth/register',{data:{name:'Photo tester',email,password:'test-only-password-123'}})).ok()).toBeTruthy();
+ await page.goto('/');
+ await page.getByRole('button',{name:'+ Add',exact:true}).click();
+ await page.getByRole('button',{name:'A dish at a restaurant'}).click();
+ await page.getByText('More details (optional)',{exact:true}).click();
+ let attempts=0;
+ await page.route('**/api/uploads',async route=>{
+  const request=route.request();
+  expect(request.method()).toBe('POST');
+  expect(request.headers()['content-type']).toBe('image/jpeg');
+  expect(request.postDataBuffer().subarray(0,3).toString('hex')).toBe('ffd8ff');
+  attempts++;
+  if(attempts===1) return route.fulfill({status:502});
+  await route.fulfill({json:{fileUrl:'/dinner.png'}});
+ });
+ await page.locator('#imageUpload').setInputFiles('public/dinner.png');
+ await expect(page.getByText(/Couldn’t upload this photo/)).toBeVisible();
+ await expect(page.getByText(/CORS|bucket|IAM/)).toHaveCount(0);
+ await page.locator('#cameraUpload').setInputFiles('public/dinner.png');
+ await expect(page.getByRole('button',{name:'Remove photo'})).toBeVisible();
+ expect(attempts).toBe(2);
+});

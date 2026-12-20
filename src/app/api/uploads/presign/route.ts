@@ -9,14 +9,8 @@ import {
   s3Config,
 } from "@/lib/s3";
 
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+import { PHOTO_LIMIT as MAX_IMAGE_BYTES } from "@/lib/photo-upload";
 const AGGRESSIVE_CACHE_CONTROL = "public, max-age=31536000, immutable";
-
-function safeFileExtension(fileName: string): string {
-  const match = fileName.toLowerCase().match(/\.([a-z0-9]+)$/);
-  if (!match) return "jpg";
-  return match[1].slice(0, 8);
-}
 
 export async function POST(req: Request) {
   const user = await getCurrentUser();
@@ -30,21 +24,23 @@ export async function POST(req: Request) {
   }
 
   const body = await req.json().catch(() => null);
-  const fileName = String(body?.fileName || "upload.jpg");
   const contentType = String(body?.contentType || "");
   const fileSize = Number(body?.fileSize || 0);
 
-  if (!contentType.startsWith("image/")) {
+  if (contentType !== "image/jpeg" && contentType !== "image/gif") {
     return NextResponse.json({ error: "Only image uploads are allowed." }, { status: 400 });
   }
-  if (!fileSize || fileSize > MAX_IMAGE_BYTES) {
+  if (!Number.isSafeInteger(fileSize) || fileSize <= 0 || fileSize > MAX_IMAGE_BYTES) {
     return NextResponse.json(
       { error: "Image must be smaller than 5MB." },
       { status: 400 }
     );
   }
 
-  const extension = safeFileExtension(fileName);
+  if (typeof body.checksum !== "string" || !/^[A-Za-z0-9+/]{43}=$/.test(body.checksum)) {
+    return NextResponse.json({ error: "Invalid photo checksum." }, { status: 400 });
+  }
+  const extension = contentType === "image/jpeg" ? "jpg" : "gif";
   const key = `uploads/${user.id}/${Date.now()}-${crypto.randomUUID()}.${extension}`;
   const s3 = createS3Client();
 
@@ -52,28 +48,12 @@ export async function POST(req: Request) {
     Bucket: s3Config.bucket,
     Key: key,
     ContentType: contentType,
+    ChecksumSHA256: body.checksum,
+    ContentLength: fileSize,
     CacheControl: AGGRESSIVE_CACHE_CONTROL,
   });
 
   const uploadUrl = await getSignedUrl(s3, command, { expiresIn: 60 });
   const fileUrl = buildPublicS3Url(key);
-  const fileUrlHost = (() => {
-    try {
-      return new URL(fileUrl).host;
-    } catch {
-      return "unknown";
-    }
-  })();
-
-  return NextResponse.json({
-    uploadUrl,
-    fileUrl,
-    method: "PUT",
-    debug: {
-      bucket: s3Config.bucket,
-      key,
-      fileUrlHost,
-      usesPublicBaseUrl: Boolean(s3Config.publicBaseUrl),
-    },
-  });
+  return NextResponse.json({ uploadUrl, fileUrl });
 }
