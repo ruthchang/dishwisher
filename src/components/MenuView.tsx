@@ -9,9 +9,9 @@ import RotatableImage from "./RotatableImage";
 interface MenuViewProps {
   dishes: Dish[];
   restaurantsById: Record<string, Restaurant>;
-  dishPreferences?: Record<string, { wishlisted: boolean; favorited: boolean }>;
-  onToggleWishlist?: (dishId: string, value: boolean) => void;
-  onToggleFavorite?: (dishId: string, value: boolean) => void;
+  isTopPick: (dishId: string) => boolean;
+  onTopPick: (dishId: string, active: boolean) => Promise<void>;
+  onLogin?: () => void;
 }
 
 const CATEGORY_ORDER = [
@@ -44,7 +44,27 @@ function sortCategories(categories: string[]): string[] {
 export default function MenuView({
   dishes,
   restaurantsById,
+  isTopPick,
+  onTopPick,
+  onLogin,
 }: MenuViewProps) {
+  const [confirming, setConfirming] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  async function savePick(id: string, active: boolean) {
+    setSaving(true);
+    setFailed(false);
+    try {
+      await onTopPick(id, active);
+      setConfirming(null);
+    } catch {
+      setFailed(true);
+    } finally {
+      setSaving(false);
+    }
+  }
+
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const dishesByRestaurant = dishes.reduce<Record<string, Dish[]>>((acc, dish) => {
     if (!acc[dish.restaurantId]) acc[dish.restaurantId] = [];
@@ -135,6 +155,8 @@ export default function MenuView({
                       .slice()
                       .sort((a, b) => a.name.localeCompare(b.name))
                       .map((dish) => {
+                        const picked = isTopPick(dish.id);
+                        const open = confirming === dish.id;
                         return (
                           <div
                             key={dish.id}
@@ -159,9 +181,38 @@ export default function MenuView({
                                 ) : (
                                   <span className="text-xs italic text-[#78716c]">Not yet rated</span>
                                 )}
+                                <button
+                                  type="button"
+                                  aria-label={`Top Pick for ${dish.name}`}
+                                  aria-pressed={picked}
+                                  aria-expanded={open}
+                                  disabled={saving}
+                                  onClick={() => {
+                                    if (onLogin) return onLogin();
+                                    setFailed(false);
+                                    setConfirming(open ? null : dish.id);
+                                  }}
+                                  className="group inline-flex min-h-11 items-center text-xs font-semibold text-[#0f766e]"
+                                >
+                                  <span className="rounded-full border border-[#0f766e] px-3 py-1.5 group-aria-pressed:bg-[#0f766e] group-aria-pressed:text-white">
+                                    {picked ? "✓ Top Pick" : "+ Top Pick"}
+                                  </span>
+                                </button>
                               </div>
                               <TopPickStamp count={dish.topPickCount} />
                             </div>
+                            {open && (
+                              <div className="mt-2 rounded-lg bg-[#f0fdfa] px-3 pt-3 text-sm text-[#134e4a]">
+                                <p>{picked ? "Remove your recommendation and keep your five stars?" : "Give this dish five stars and recommend it?"}</p>
+                                {failed && <p role="alert">Couldn’t save your choice. Please try again.</p>}
+                                <div className="flex gap-4">
+                                  <button type="button" disabled={saving} className="min-h-11 font-semibold" onClick={() => savePick(dish.id, !picked)}>
+                                    {saving ? "Saving…" : picked ? "Remove Top Pick" : "Add Top Pick"}
+                                  </button>
+                                  <button type="button" disabled={saving} className="min-h-11" onClick={() => setConfirming(null)}>Cancel</button>
+                                </div>
+                              </div>
+                            )}
                             {dish.imageUrl && (
                               <details className="mt-2">
                                 <summary className="cursor-pointer text-xs text-[#0f766e]">View photo</summary>

@@ -307,3 +307,39 @@ test('photo library and camera upload through the app and recover from a failed 
  expect(attempts).toBe(2);
  expect(await page.evaluate(()=>window.photoSignatures)).toEqual([[255,216,255],[255,216,255]]);
 });
+
+test('menu Top Pick adds and removes a live stamp at 320px',async ({page},info)=>{
+ await page.setViewportSize({width:320,height:568});
+ const email='menupick-'+info.project.name+'-'+Date.now()+'@example.test';
+ const cafe='Pick Cafe '+info.project.name;
+ const name='Sesame toast '+info.project.name;
+ expect((await page.request.post('/api/auth/register',{data:{name:'Menu tester',email,password:'test-only-password-123'}})).ok()).toBeTruthy();
+ expect((await page.request.post('/api/dishes',{data:{name,restaurantId:'custom-pick',customRestaurantName:cafe,rating:3}})).ok()).toBeTruthy();
+ const button=label=>page.getByRole('button',{name:label,exact:true});
+ const toggle=button('Top Pick for '+name);
+ const menu=page.locator('article').filter({has:toggle});
+ const stamp=menu.getByRole('img',{name:'1 Top Pick',exact:true});
+ const open=async()=>{
+  await page.goto('/');
+  await button('Menus').click();
+  await page.getByRole('button',{name:new RegExp(cafe)}).click();
+ };
+ await open();
+ await expect(toggle).toHaveAttribute('aria-pressed','false');
+ await toggle.click();
+ await menu.getByRole('button',{name:'Cancel'}).click();
+ await expect(stamp).toHaveCount(0);
+ await toggle.click();
+ await button('Add Top Pick').click();
+ await expect(stamp).toBeVisible();
+ await expect(toggle).toHaveAttribute('aria-pressed','true');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+ await open();
+ await expect(stamp).toBeVisible();
+ await toggle.click();
+ await button('Remove Top Pick').click();
+ await expect(toggle).toHaveAttribute('aria-pressed','false');
+ await expect(stamp).toHaveCount(0);
+ await button('Dishes').click();
+ await expect(page.locator('.panel-card').filter({hasText:name})).toContainText('Your rating: 5/5');
+});

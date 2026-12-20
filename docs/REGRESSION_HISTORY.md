@@ -35,3 +35,5 @@ The browser regression simulates a failed library upload followed by a camera re
 ## Top Pick stamp
 
 The collection API joins the two existing unique account/dish records. The API regression covers mismatched accounts, repeated saves, withdrawal, rating changes, anonymous totals and owner-only general dishes. Browser checks cover the personal controls and the visible count. Inspect the single ink ring and curved text on a narrow screen in both Dishes and Menus. Verify the count fits on light and dark backgrounds.
+
+The menu button tests cover cancellation, addition, reload and removal at 320px, anonymous mutation rejection, duplicate updates, account boundaries and preservation of review text and ratings. Zero picks hides the stamp while leaving the button available.

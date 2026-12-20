@@ -234,3 +234,37 @@ test('Top Picks join only matching accounts, update once and respect private dis
   assert.ok(![...data.dishes,...data.collectionDishes].some(d=>d.id===general.id));
  }
 });
+
+test('menu Top Picks are account-scoped and preserve review text and stars on removal',async()=>{
+ const register=async name=>(await call('/api/auth/register',{
+  name,email:name+'@example.test',password:'test-only-password-123',
+ })).cookie;
+ const owner=await register('menu-owner');
+ const other=await register('menu-guest');
+ const {data:{id}}=await call('/api/dishes',{name:'Rice bowl',restaurantId:'custom-rice',customRestaurantName:'Rice House',rating:3},owner);
+ const pick=async(cookie,active,dishId=id)=> (await fetch(base+'/api/dishes/top-pick',{
+  method:'PATCH',headers:{'Content-Type':'application/json',...(cookie?{Cookie:cookie}:{})},
+  body:JSON.stringify({dishId,active}),
+ })).status;
+ const detail=async cookie=>(await call('/api/dishes/'+id,undefined,cookie)).data;
+ assert.equal(await pick(undefined,true),401);
+ assert.equal(await pick(other,'true'),400);
+ const general=(await call('/api/cuisine-dishes',{name:'Private rice',cuisine:'Thai',rating:5},owner,201)).data;
+ assert.equal(await pick(other,true,general.id),404);
+ await call('/api/ratings',{dishId:id,rating:2,text:'Extra ginger'},other);
+ assert.equal(await pick(other,true),204);
+ assert.equal(await pick(other,true),204);
+ const saved=await detail(other);
+ assert.equal(saved.dish.rating,4);
+ assert.equal(saved.dish.reviewCount,2);
+ assert.equal(saved.myRecommendation,true);
+ assert.equal(saved.reviews.find(r=>r.text==='Extra ginger').value,5);
+ assert.equal((await detail(owner)).myRecommendation,false);
+ const total=async()=>(await call('/api/data')).data.dishes.find(d=>d.id===id).topPickCount;
+ assert.equal(await total(),1);
+ assert.equal(await pick(owner,false),204);
+ assert.equal(await total(),1);
+ assert.equal(await pick(other,false),204);
+ assert.equal(await total(),0);
+ assert.equal((await detail(other)).reviews.find(r=>r.text==='Extra ginger').value,5);
+});

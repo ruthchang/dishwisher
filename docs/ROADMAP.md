@@ -59,3 +59,7 @@ Bundled Geist Sans and Mono from the pinned geist package to avoid fetching font
 ## Top Pick stamp candidate
 
 The count uses existing ratings and explicit recommendations with no migration. Local mobile review at 320 CSS pixels covered cards, expanded menus, light and dark backgrounds and counts of 0, 1, 12 and 137 from disposable data. The production build, four collection tests and five API tests passed. All six Chromium scenarios passed including one rerun after a local socket hangup. Owner visual confirmation and release approval remain pending.
+
+## Menu Top Pick preview
+
+The menu button uses existing rating and preference rows in one transaction. Local build, four collection tests, six API tests and seven Chromium tests passed. A 320px mobile check showed the same change from 12 to 13 picks in the menu and dish card with disposable accounts. No production release.
