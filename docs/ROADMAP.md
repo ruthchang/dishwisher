@@ -34,6 +34,10 @@
 3. Preserve already accepted layout and workflows. Useful follow-up QA if requested: physical iPhone/browser home-screen behavior, small-screen filters and actions, restaurant search location disambiguation, friend opinion removal, and regression checks on add/edit/wish/rating flows.
 4. Ask the owner to prioritize additional product features; no unapproved redesign, database project migration or production changes are part of this handoff.
 
+## Latest design handoff — Top Pick stamp (2026-12-19 Pacific)
+
+Owner approved a simplified rubber-stamp imprint: one outer ring, TOP PICK lettering, heart and dynamic numeric count. The approved PNG and design requirements are captured in [TOP_PICK_DESIGN.md](TOP_PICK_DESIGN.md). This is design-reference work only; no runtime implementation, schema change or production release. Next task: inspect actual Top Pick semantics in the current Codex branch, integrate a count-independent stamp using existing rules, test on mobile, and confirm the visual before release.
+
 ## Codex environment setup
 
 Use Node 22 (recent patches support type stripping; Node 24 is also suitable for the pure collection tests), npm and a disposable PostgreSQL 16 database with a dedicated local connection URL. Mirror CI, not production. Install the pinned Playwright runner and Chromium/WebKit if end-to-end testing is needed. Never copy production secrets or data into the cloud workspace. Configure any needed integration credentials separately with authorized scoped access. See RELEASE_CHECKLIST.md for commands. If Vercel/Supabase connections are not available inside a Codex task, continue source/tests with local fixtures and report the inventory gap; do not assume connected plugins transfer automatically.

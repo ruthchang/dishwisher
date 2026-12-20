@@ -30,3 +30,7 @@ Curated from project development and owner feedback through 2026-12-19; not a ch
 
 - This is a public source repository, not a public dataset. All personally owned collection/relationship state is private unless explicitly designed as shared community content. Server routes must authorize account boundaries.
 - No production credentials, personal records or raw chat exports belong here. Do not weaken production protections to unblock a preview or automated test.
+
+## Top Pick endorsement stamp
+
+- Approved visual direction: single imperfect dark-teal ink circle, curved TOP PICK lettering and a heart with a live count. No concentric rings or polished badge styling. See [Top Pick design and reference](TOP_PICK_DESIGN.md) for visual and implementation acceptance criteria.
