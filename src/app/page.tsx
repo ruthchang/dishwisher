@@ -279,17 +279,6 @@ export default function Home() {
     await loadData();
   };
 
-  const handleMenuTopPick = async (dishId: string, active: boolean) => {
-    const response = await fetch("/api/dishes/top-pick", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ dishId, active }),
-    });
-    if (response.status === 401) return openAuthForAction();
-    if (!response.ok) throw new Error("Could not update Top Pick");
-    await loadData();
-  };
-
   const handleRateDish = async (dishId: string, rating: number) => {
     if (!currentUser) {
       openAuthForAction();
@@ -729,9 +718,6 @@ export default function Home() {
                   <MenuView
                     dishes={filteredAndSortedDishes.filter(dish => !dish.pendingWish && !(dish.cuisine && !dish.restaurantId && !dish.customRestaurantName))}
                     restaurantsById={userRestaurants}
-                    isTopPick={id => userRatings[id] === 5 && Boolean(dishPreferences[id]?.recommended)}
-                    onTopPick={handleMenuTopPick}
-                    onLogin={currentUser ? undefined : openAuthForAction}
                   />
                   {filteredAndSortedDishes.filter(dish => dish.pendingWish || (dish.cuisine && !dish.restaurantId && !dish.customRestaurantName)).map(renderDishCard)}
                   </div>
@@ -830,9 +816,6 @@ export default function Home() {
                   <MenuView
                     dishes={filteredAndSortedDishes.filter(dish => !dish.pendingWish && !(dish.cuisine && !dish.restaurantId && !dish.customRestaurantName))}
                     restaurantsById={userRestaurants}
-                    isTopPick={id => userRatings[id] === 5 && Boolean(dishPreferences[id]?.recommended)}
-                    onTopPick={handleMenuTopPick}
-                    onLogin={currentUser ? undefined : openAuthForAction}
                   />
                   {filteredAndSortedDishes.filter(dish => dish.pendingWish || (dish.cuisine && !dish.restaurantId && !dish.customRestaurantName)).map(renderDishCard)}
                   </div>

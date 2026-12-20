@@ -41,4 +41,6 @@ A signed-in user's own five stars plus an explicit recommendation is their highe
 
 The owner approved a public, anonymous Top Pick total on shared dishes. Count existing and new accounts once per dish when their own rating is exactly five and their own recommendation is active. Ratings and recommendations must belong to the same account. Do not return a list of endorsers. Private general dishes show only the owner's own pick to that owner. Friend opinions, favorites and wishes never add to this count. Zero hides the stamp.
 
-In expanded restaurant menus, the small Top Pick button offers a confirmation before saving five stars and an explicit recommendation together. Removing the endorsement retains five stars and review text. The check mark identifies the signed-in user's choice. The ink stamp continues to display the anonymous total.
+## Compact restaurant menus
+
+Menus are quick ordering guides. The small ink stamp shows the live count only. Keep endorsement actions on dish cards and forms. Show the name, average rating and review count or an unrated state. Expand a row for available photos, descriptions and prices with a price caveat. The current preview labels sections as estimated only when multiple groups are shown. Category assignments remain unchanged.
