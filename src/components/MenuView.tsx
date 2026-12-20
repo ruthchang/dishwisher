@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Dish, Restaurant } from "@/data/dishes";
+import TopPickStamp from "./TopPickStamp";
 import StarRating from "./StarRating";
 import RotatableImage from "./RotatableImage";
 
@@ -147,8 +148,8 @@ export default function MenuView({
                               )}
                             </div>
                             {dish.description && <p className="mt-1 text-sm leading-relaxed text-[#5b463f]">{dish.description}</p>}
-                            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <div className="mt-2 flex items-center justify-between gap-2">
+                              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                                 {dish.reviewCount > 0 ? (
                                   <>
                                     <span className="text-xs text-[#5b463f]">Average</span>
@@ -159,6 +160,7 @@ export default function MenuView({
                                   <span className="text-xs italic text-[#78716c]">Not yet rated</span>
                                 )}
                               </div>
+                              <TopPickStamp count={dish.topPickCount} />
                             </div>
                             {dish.imageUrl && (
                               <details className="mt-2">

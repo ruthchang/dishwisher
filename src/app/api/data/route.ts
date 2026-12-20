@@ -48,7 +48,7 @@ const DEFAULT_TAGS = [
 
 export async function GET() {
   const user = await getCurrentUser();
-  const [dishes, restaurants, myRatings, wishes, preferences, cuisineWishes] = await Promise.all([
+  const [dishes, restaurants, myRatings, wishes, preferences, cuisineWishes, picks] = await Promise.all([
     db.dish.findMany({ where: { OR: [{ cuisine: null }, { restaurantId: { not: null } }, { customRestaurantName: { not: null } }, ...(user ? [{ createdById: user.id }] : [])] }, orderBy: { createdAt: "desc" } }),
     db.restaurant.findMany({ orderBy: { name: "asc" } }),
     user
@@ -81,13 +81,27 @@ export async function GET() {
           include: { friendProfile: { select: { id: true, displayName: true, createdById: true } } },
         })
       : Promise.resolve([]),
+    // Each table has a unique (account, dish) pair. Only the total leaves the database.
+    db.$queryRaw<{ dishId: string; total: number }[]>`
+      SELECT p."dishId", COUNT(*)::int AS total
+      FROM "UserDishPreference" p
+      JOIN "Rating" r USING ("dishId", "userId")
+      JOIN "Dish" d ON d.id = p."dishId"
+      WHERE p.recommended AND r.value = 5 AND (
+        d.cuisine IS NULL OR d."restaurantId" IS NOT NULL OR d."customRestaurantName" IS NOT NULL
+        OR (d."createdById" = ${user?.id ?? null} AND p."userId" = d."createdById")
+      )
+      GROUP BY p."dishId"
+    `,
   ]);
+  const topPicks = new Map(picks.map(row => [row.dishId, row.total]));
 
   const friendRatings = user ? await db.friendRating.findMany({where:{friendProfile:{createdById:user.id}},select:{dishId:true,value:true,recommends:true,notes:true,friendProfile:{select:{id:true,displayName:true}}}}) : [];
   const byDish = new Map<string, {id:string;name:string;rating:number|null;recommends:boolean;notes:string}[]>();
   for(const r of friendRatings){const list=byDish.get(r.dishId)||[];list.push({id:r.friendProfile.id,name:r.friendProfile.displayName,rating:r.value,recommends:r.recommends,notes:r.notes});byDish.set(r.dishId,list);}
   const normalizedDishes = dishes.map((dish) => ({
     id: dish.id,
+    topPickCount: topPicks.get(dish.id) ?? 0,
     friendRecommendations: byDish.get(dish.id) || [],
     name: dish.name,
     cuisine: dish.cuisine ?? undefined,

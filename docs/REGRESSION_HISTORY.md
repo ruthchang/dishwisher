@@ -31,3 +31,7 @@ The restaurant form regression checks five stars plus a recommendation, editing,
 A browser “Load failed” during the direct PUT cannot establish whether CORS or storage rejected the request. The pinned AWS SDK also generated a CRC32 for an empty body when presigning without a checksum. Send prepared JPEGs and GIFs up to 4 MiB through the authenticated app route. Larger files through 5 MiB still need a direct PUT with the actual file checksum and a permitted browser origin. Keep provider details out of user-facing errors.
 
 The browser regression simulates a failed library upload followed by a camera retry. API tests cover session and media type checks. Verify real storage and iPhone behavior separately using an approved test environment.
+
+## Top Pick stamp
+
+The collection API joins the two existing unique account/dish records. The API regression covers mismatched accounts, repeated saves, withdrawal, rating changes, anonymous totals and owner-only general dishes. Browser checks cover the personal controls and the visible count. Inspect the single ink ring and curved text on a narrow screen in both Dishes and Menus. Verify the count fits on light and dark backgrounds.

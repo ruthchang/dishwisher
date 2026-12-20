@@ -38,3 +38,5 @@ A signed-in user's own five stars plus an explicit recommendation is their highe
 ## Top Pick endorsement stamp
 
 - Approved visual direction: single imperfect dark-teal ink circle, curved TOP PICK lettering and a heart with a live count. No concentric rings or polished badge styling. See [Top Pick design and reference](TOP_PICK_DESIGN.md) for visual and implementation acceptance criteria.
+
+The owner approved a public, anonymous Top Pick total on shared dishes. Count existing and new accounts once per dish when their own rating is exactly five and their own recommendation is active. Ratings and recommendations must belong to the same account. Do not return a list of endorsers. Private general dishes show only the owner's own pick to that owner. Friend opinions, favorites and wishes never add to this count. Zero hides the stamp.

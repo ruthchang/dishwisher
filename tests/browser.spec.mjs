@@ -116,10 +116,13 @@ test('create, edit and bookmark a restaurant dish through the UI', async ({page,
  await expect(page.getByRole('link',{name:edited,exact:true})).toBeVisible();
  const card=page.locator('.panel-card').filter({has:page.getByRole('link',{name:edited,exact:true})});
  const recommend=card.getByRole('button',{name:'Recommend',exact:true});
+ const stamp=card.getByRole('img',{name:'1 Top Pick',exact:true});
  await expect(card).toContainText('Your rating: 5/5 · Your top pick');
+ await expect(stamp).toBeVisible();
  const unmark=page.waitForResponse(r=>r.url().endsWith('/api/dishes/preferences'));
  await recommend.click();
  expect((await unmark).ok()).toBeTruthy();
+ await expect(stamp).toHaveCount(0);
  await page.reload();
  await expect(card).toContainText('Your rating: 5/5');
  await expect(card).not.toContainText('Your top pick');
@@ -134,6 +137,7 @@ test('create, edit and bookmark a restaurant dish through the UI', async ({page,
  await card.getByRole('button',{name:'Rate / details'}).click();
  await card.getByRole('button',{name:'Rate 4 out of 5'}).click();
  await expect(card).toContainText('Your rating: 4/5');
+ await expect(stamp).toHaveCount(0);
  await expect(card).not.toContainText('Your top pick');
  await expect(recommend).toHaveAttribute('aria-pressed','true');
  const bookmark=card.getByRole('button',{name:'Want to try',exact:true});
@@ -258,6 +262,8 @@ test('five-star recommendations lead My Collection on narrow screens', async ({p
  await expect(cards).toHaveCount(2);
  await expect(cards.first()).toContainText('Your top pick');
  await expect(cards.last()).not.toContainText('Your top pick');
+ await expect(cards.first().getByRole('img',{name:'1 Top Pick'})).toBeVisible();
+ await expect(cards.last().getByRole('img',{name:/Top Pick/})).toHaveCount(0);
  const toggle=cards.first().getByRole('button',{name:'Recommend',exact:true});
  await toggle.scrollIntoViewIfNeeded();
  await expect(toggle).toBeInViewport();

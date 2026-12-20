@@ -8,6 +8,7 @@ export interface Restaurant {
 }
 
 export interface Dish {
+  topPickCount?: number;
   cuisine?: string;
   pendingWish?: { kind: "restaurant" | "cuisine"; id: string };
   linkedRestaurantWishIds?: string[];

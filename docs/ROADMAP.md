@@ -55,3 +55,7 @@ Branch `feature/personal-top-picks` adds personal recommendations to add/edit an
 ## Release checks for personal top picks
 
 Bundled Geist Sans and Mono from the pinned geist package to avoid fetching fonts during the build. The standard Turbopack build and TypeScript passed locally with Node 22 and Prisma client generation using the existing offline setup. Disposable PostgreSQL 16 checks passed for collection projection (4/4), API (3/3) and system Chromium (5/5). The new 320px test confirms the owner's top pick ranks ahead of a dish with a higher community average. Additional mobile checks at 320, 375 and 390px showed no horizontal overflow. The production dependency audit was clean. The full audit still reported a moderate semver advisory. The local network denied the Playwright WebKit download. WebKit, physical iPhone and hosted preview verification remain pending.
+
+## Top Pick stamp candidate
+
+The count uses existing ratings and explicit recommendations with no migration. Local mobile review at 320 CSS pixels covered cards, expanded menus, light and dark backgrounds and counts of 0, 1, 12 and 137 from disposable data. The production build, four collection tests and five API tests passed. All six Chromium scenarios passed including one rerun after a local socket hangup. Owner visual confirmation and release approval remain pending.

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Dish, getRestaurantById, Restaurant } from "@/data/dishes";
+import TopPickStamp from "./TopPickStamp";
 import StarRating from "./StarRating";
 import RotatableImage from "./RotatableImage";
 import WishFavoriteControls from "./WishFavoriteControls";
@@ -72,6 +73,11 @@ export default function DishCard({
       <div className="flex flex-col sm:flex-row">
         <div className="relative aspect-[16/10] w-full sm:aspect-auto sm:w-56 sm:min-h-48 shrink-0 overflow-hidden rounded-t-xl sm:rounded-tr-none sm:rounded-l-xl bg-[#f7f7f5]">
           <RotatableImage key={`dish-card:${dish.id}`} src={dish.imageUrl || "/dishwisher-photo-placeholder.svg"} alt={dish.name} className="w-full h-full object-cover" storageKey={`dish-card:${dish.id}`} />
+          {!pending && !!dish.topPickCount && (
+            <div className="pointer-events-none absolute left-2 top-2 rounded-full bg-white/95 p-0.5">
+              <TopPickStamp count={dish.topPickCount} />
+            </div>
+          )}
         </div>
         <div className="min-w-0 flex-1 p-4">
           <div className="flex items-start justify-between gap-2">

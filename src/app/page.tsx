@@ -74,14 +74,6 @@ export default function Home() {
   const preferenceRequestVersionRef = useRef<Record<string, number>>({});
 
   useEffect(() => {
-    const bootstrap = async () => {
-      await Promise.allSettled([fetchCurrentUser(), loadData()]);
-      setMounted(true);
-    };
-    bootstrap();
-  }, []);
-
-  useEffect(() => {
     dishPreferencesRef.current = dishPreferences;
   }, [dishPreferences]);
 
@@ -92,7 +84,7 @@ export default function Home() {
     setCurrentUser(data.user || null);
   };
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     const version = ++dataRequestVersion.current;
     const response = await fetch("/api/data");
     if (!response.ok) return;
@@ -112,7 +104,15 @@ export default function Home() {
     setAllCategories(data.categories || []);
     setAllCuisines(data.cuisines || []);
     setAllTags(data.tags || []);
-  };
+  }, []);
+
+  useEffect(() => {
+    const bootstrap = async () => {
+      await Promise.allSettled([fetchCurrentUser(), loadData()]);
+      setMounted(true);
+    };
+    bootstrap();
+  }, [loadData]);
 
   // Re-read the collection when navigating back from Friends or General dishes.
   const previousView = useRef(collectionView);
@@ -123,7 +123,7 @@ export default function Home() {
     if (["main", "wishes", "favorites", "recommended"].includes(collectionView)) {
       void loadData();
     }
-  }, [collectionView, currentUser]);
+  }, [collectionView, currentUser, loadData]);
 
   const allDishes = currentUser ? collectionDishes : userDishes;
 
@@ -356,6 +356,7 @@ export default function Home() {
             recommended: Boolean(payload.recommended),
           },
         }));
+        if (type === "recommended") void loadData();
       }
     } catch {
       if (preferenceRequestVersionRef.current[pendingKey] === nextVersion) {
@@ -365,7 +366,7 @@ export default function Home() {
         }));
       }
     }
-  }, [currentUser]);
+  }, [currentUser, loadData]);
 
   const wishlistedDishes = useMemo(
     () =>

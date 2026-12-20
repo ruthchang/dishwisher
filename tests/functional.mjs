@@ -194,3 +194,43 @@ test('photo uploads require a session and reject unsupported bodies',async()=>{
  assert.equal((await upload('text/plain',cookie)).status,415);
  assert.equal((await upload('image/svg+xml',cookie)).status,415);
 });
+
+test('Top Picks join only matching accounts, update once and respect private dishes',async()=>{
+ const register=async name=>(await call('/api/auth/register',{
+  name,email:name+'@example.test',password:'test-only-password-123',
+ })).cookie;
+ const owner=await register('stamp-owner');
+ const second=await register('stamp-second');
+ const {data:{id}}=await call('/api/dishes',{
+  name:'Stamp noodles',restaurantId:'custom-stamp',customRestaurantName:'Stamp cafe',
+  rating:5,friendName:'Private stamp friend',friendRecommends:true,friendRating:5,
+ },owner);
+ const set=async(cookie,dishId,value,type='recommended')=>{
+  const result=await fetch(base+'/api/dishes/preferences',{method:'PATCH',
+   headers:{'Content-Type':'application/json',Cookie:cookie},body:JSON.stringify({dishId,type,value})});
+  assert.equal(result.status,200);
+ };
+ const read=async cookie=>(await call('/api/data',undefined,cookie)).data;
+ const count=async cookie=>(await read(cookie)).dishes.find(d=>d.id===id).topPickCount;
+ await set(owner,id,true,'favorited');
+ await set(second,id,true);
+ assert.equal(await count(),0);
+ await set(owner,id,true);
+ await set(owner,id,true);
+ assert.equal(await count(),1);
+ await call('/api/ratings',{dishId:id,rating:5},second);
+ for(const viewer of [undefined,owner,second]) assert.equal(await count(viewer),2);
+ const publicDish=(await read()).dishes.find(d=>d.id===id);
+ assert.deepEqual(publicDish.friendRecommendations,[]);
+ await set(owner,id,false);
+ assert.equal(await count(),1);
+ await call('/api/ratings',{dishId:id,rating:4},second);
+ assert.equal(await count(),0);
+ const general=(await call('/api/cuisine-dishes',{name:'Private stamp',cuisine:'Thai',rating:5},owner,201)).data;
+ await set(owner,general.id,true);
+ assert.equal((await read(owner)).collectionDishes.find(d=>d.id===general.id).topPickCount,1);
+ for(const viewer of [undefined,second]){
+  const data=await read(viewer);
+  assert.ok(![...data.dishes,...data.collectionDishes].some(d=>d.id===general.id));
+ }
+});
