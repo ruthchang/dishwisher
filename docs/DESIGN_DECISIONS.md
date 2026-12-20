@@ -34,3 +34,7 @@ Curated from project development and owner feedback through 2026-12-19; not a ch
 ## Personal recommendations
 
 A signed-in user's own five stars plus an explicit recommendation is their highest endorsement, shown as “Your top pick”. Either field can stand alone. Only the user's own rating counts toward this label. Under My Collection → Recommended, the default descending rating sort places top picks first. Community averages, friend opinions and favorites remain separate. Personal recommendations stay account-scoped.
+
+## Top Pick endorsement stamp
+
+- Approved visual direction: single imperfect dark-teal ink circle, curved TOP PICK lettering and a heart with a live count. No concentric rings or polished badge styling. See [Top Pick design and reference](TOP_PICK_DESIGN.md) for visual and implementation acceptance criteria.
