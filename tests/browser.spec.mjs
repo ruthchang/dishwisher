@@ -271,12 +271,24 @@ test('photo library and camera upload through the app and recover from a failed 
  await page.getByRole('button',{name:'+ Add',exact:true}).click();
  await page.getByRole('button',{name:'A dish at a restaurant'}).click();
  await page.getByText('More details (optional)',{exact:true}).click();
+ // WebKit does not expose File bodies through Playwright's request.postDataBuffer().
+ // Read the JPEG signature in the page before forwarding the original request.
+ await page.evaluate(()=>{
+  const originalFetch=window.fetch.bind(window);
+  window.photoSignatures=[];
+  window.fetch=async (url,options)=>{
+   if(url==='/api/uploads'){
+    const bytes=await options.body.slice(0,3).arrayBuffer();
+    window.photoSignatures.push(Array.from(new Uint8Array(bytes)));
+   }
+   return originalFetch(url,options);
+  };
+ });
  let attempts=0;
  await page.route('**/api/uploads',async route=>{
   const request=route.request();
   expect(request.method()).toBe('POST');
   expect(request.headers()['content-type']).toBe('image/jpeg');
-  expect(request.postDataBuffer().subarray(0,3).toString('hex')).toBe('ffd8ff');
   attempts++;
   if(attempts===1) return route.fulfill({status:502});
   await route.fulfill({json:{fileUrl:'/dinner.png'}});
@@ -287,4 +299,5 @@ test('photo library and camera upload through the app and recover from a failed 
  await page.locator('#cameraUpload').setInputFiles('public/dinner.png');
  await expect(page.getByRole('button',{name:'Remove photo'})).toBeVisible();
  expect(attempts).toBe(2);
+ expect(await page.evaluate(()=>window.photoSignatures)).toEqual([[255,216,255],[255,216,255]]);
 });
