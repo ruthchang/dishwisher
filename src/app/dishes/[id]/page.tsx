@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
 import FriendRatingEditor from "@/components/FriendRatingEditor";
+import PersonalRecommendation from "@/components/PersonalRecommendation";
 import StarRating from "@/components/StarRating";
 import RotatableImage from "@/components/RotatableImage";
 
@@ -64,6 +65,8 @@ export default function DishPage() {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
 
+  const [recommended, setRecommended] = useState(false);
+  const [savedRecommendation, setSavedRecommendation] = useState(false);
   const [myRating, setMyRating] = useState(0);
   const [myText, setMyText] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -85,6 +88,8 @@ export default function DishPage() {
 
     if (dishRes.ok) {
       const data = await dishRes.json();
+      setRecommended(data.myRecommendation);
+      setSavedRecommendation(data.myRecommendation);
       setDish(data.dish);
       setReviews(data.reviews);
     }
@@ -117,6 +122,16 @@ export default function DishPage() {
     setSubmitting(true);
     setSubmitError("");
     try {
+      if (recommended !== savedRecommendation) {
+        const preference = await fetch("/api/dishes/preferences", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ dishId: id, type: "recommended", value: recommended }),
+        });
+        if (!preference.ok) throw new Error("Could not save your recommendation.");
+        setSavedRecommendation(recommended);
+      }
+      if (myRating === (myReview?.value ?? 0) && myText === (myReview?.text ?? "")) return;
       const res = await fetch("/api/ratings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -317,6 +332,7 @@ export default function DishPage() {
                   onRatingChange={setMyRating}
                   allowClear
                 />
+                <PersonalRecommendation rating={myRating} recommended={recommended} onChange={setRecommended} />
                 {myRating === 0 && <p className="text-xs text-[#78716c] mt-1">No rating — tap a star to rate</p>}
               </div>
               <div>
@@ -334,7 +350,7 @@ export default function DishPage() {
               {submitError && <p className="text-xs text-[#b91c1c]">{submitError}</p>}
               <button
                 type="submit"
-                disabled={submitting || (myRating === 0 && myText.trim() === "")}
+                disabled={submitting || (recommended === savedRecommendation && myRating === (myReview?.value ?? 0) && myText === (myReview?.text ?? ""))}
                 className="w-full py-3 rounded-2xl bg-gradient-to-r from-[#0f766e] to-[#14b8a6] text-white font-bold text-sm disabled:opacity-50 hover:opacity-90 transition-opacity"
               >
                 {submitting ? "Saving…" : myReview ? "Update Review" : "Submit Review"}

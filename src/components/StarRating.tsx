@@ -56,6 +56,7 @@ export default function StarRating({
           return (
             <button
               key={index}
+              aria-label={interactive ? `Rate ${starValue} out of 5` : undefined}
               type="button"
               disabled={!interactive}
               onClick={() => handleClick(starValue)}

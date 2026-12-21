@@ -158,3 +158,79 @@ test('unified collection projects private wishes, general dishes and linked reco
  assert.equal(data.collectionDishes.find(d=>d.id===general.id).friendRecommendations[0].recommends,true);
  assert.equal(data.userRatings[general.id],4);
 });
+
+test('personal recommendations are independent and account scoped',async()=>{
+ const password='test-only-password-123';
+ const {cookie}=await call('/api/auth/register',{name:'Reviewer',email:'reviewer@example.test',password});
+ const other=await call('/api/auth/register',{name:'Other',email:'viewer@example.test',password});
+ const {data:{id}}=await call('/api/dishes',{name:'Top noodles',restaurantId:'custom-top',customRestaurantName:'Top cafe'},cookie);
+ const recommend=(dishId,session)=>fetch(base+'/api/dishes/preferences',{
+  method:'PATCH',headers:{'Content-Type':'application/json',...(session?{Cookie:session}:{})},
+  body:JSON.stringify({dishId,type:'recommended',value:true}),
+ });
+ assert.equal((await recommend(id)).status,401);
+ assert.equal((await recommend(id,cookie)).status,200);
+ const detail=async session=>(await call('/api/dishes/'+id,undefined,session)).data;
+ assert.equal((await detail(cookie)).myRecommendation,true);
+ assert.equal((await detail(cookie)).dish.reviewCount,0);
+ await call('/api/ratings',{dishId:id,rating:5},cookie);
+ assert.equal((await detail(cookie)).myRecommendation,true);
+ for(const viewer of [undefined,other.cookie]){
+  assert.equal((await detail(viewer)).myRecommendation,false);
+  assert.equal((await call('/api/data',undefined,viewer)).data.dishPreferences[id],undefined);
+ }
+ const general=(await call('/api/cuisine-dishes',{name:'Private noodles',cuisine:'Thai',rating:5},cookie,201)).data;
+ assert.equal((await recommend(general.id,other.cookie)).status,404);
+ await call('/api/dishes/'+general.id,undefined,other.cookie,404);
+ assert.equal((await recommend(general.id,cookie)).status,200);
+});
+
+test('photo uploads require a session and reject unsupported bodies',async()=>{
+ const upload=(type,cookie)=>fetch(base+'/api/uploads',{
+  method:'POST',headers:{'Content-Type':type,...(cookie?{Cookie:cookie}:{})},body:'invalid',
+ });
+ assert.equal((await upload('image/jpeg')).status,401);
+ const {cookie}=await call('/api/auth/register',{name:'Photo tester',email:'photo-api@example.test',password:'test-only-password-123'});
+ assert.equal((await upload('text/plain',cookie)).status,415);
+ assert.equal((await upload('image/svg+xml',cookie)).status,415);
+});
+
+test('Top Picks join only matching accounts, update once and respect private dishes',async()=>{
+ const register=async name=>(await call('/api/auth/register',{
+  name,email:name+'@example.test',password:'test-only-password-123',
+ })).cookie;
+ const owner=await register('stamp-owner');
+ const second=await register('stamp-second');
+ const {data:{id}}=await call('/api/dishes',{
+  name:'Stamp noodles',restaurantId:'custom-stamp',customRestaurantName:'Stamp cafe',
+  rating:5,friendName:'Private stamp friend',friendRecommends:true,friendRating:5,
+ },owner);
+ const set=async(cookie,dishId,value,type='recommended')=>{
+  const result=await fetch(base+'/api/dishes/preferences',{method:'PATCH',
+   headers:{'Content-Type':'application/json',Cookie:cookie},body:JSON.stringify({dishId,type,value})});
+  assert.equal(result.status,200);
+ };
+ const read=async cookie=>(await call('/api/data',undefined,cookie)).data;
+ const count=async cookie=>(await read(cookie)).dishes.find(d=>d.id===id).topPickCount;
+ await set(owner,id,true,'favorited');
+ await set(second,id,true);
+ assert.equal(await count(),0);
+ await set(owner,id,true);
+ await set(owner,id,true);
+ assert.equal(await count(),1);
+ await call('/api/ratings',{dishId:id,rating:5},second);
+ for(const viewer of [undefined,owner,second]) assert.equal(await count(viewer),2);
+ const publicDish=(await read()).dishes.find(d=>d.id===id);
+ assert.deepEqual(publicDish.friendRecommendations,[]);
+ await set(owner,id,false);
+ assert.equal(await count(),1);
+ await call('/api/ratings',{dishId:id,rating:4},second);
+ assert.equal(await count(),0);
+ const general=(await call('/api/cuisine-dishes',{name:'Private stamp',cuisine:'Thai',rating:5},owner,201)).data;
+ await set(owner,general.id,true);
+ assert.equal((await read(owner)).collectionDishes.find(d=>d.id===general.id).topPickCount,1);
+ for(const viewer of [undefined,second]){
+  const data=await read(viewer);
+  assert.ok(![...data.dishes,...data.collectionDishes].some(d=>d.id===general.id));
+ }
+});

@@ -28,8 +28,17 @@ export async function GET(
 
   if (!dish) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
+  const viewer = await getCurrentUser();
+  if (dish.cuisine && !dish.restaurantId && !dish.customRestaurantName && dish.createdById !== viewer?.id) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+  const preference = viewer && await db.userDishPreference.findUnique({
+    where: { userId_dishId: { userId: viewer.id, dishId: id } },
+    select: { recommended: true },
+  });
   const places = await db.restaurant.findMany({select:{id:true,name:true,address:true}});
   return NextResponse.json({
+    myRecommendation: preference?.recommended ?? false,
     dish: {
       id: dish.id,
       name: dish.name,

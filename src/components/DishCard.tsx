@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Dish, getRestaurantById, Restaurant } from "@/data/dishes";
+import TopPickStamp from "./TopPickStamp";
 import StarRating from "./StarRating";
 import RotatableImage from "./RotatableImage";
 import WishFavoriteControls from "./WishFavoriteControls";
@@ -43,7 +44,7 @@ export default function DishCard({
   onRemoveWish,
 }: DishCardProps) {
   const [isExpanded, setIsExpanded] = useState(false);
-  const [localUserRating, setLocalUserRating] = useState(userRating || 0);
+  const localUserRating = userRating || 0;
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const restaurant = customRestaurant || getRestaurantById(dish.restaurantId);
   const pending = Boolean(dish.pendingWish);
@@ -51,7 +52,6 @@ export default function DishCard({
   const special = pending || general;
 
   const handleRate = (rating: number) => {
-    setLocalUserRating(rating);
     if (onRate) {
       onRate(dish.id, rating);
     }
@@ -73,6 +73,11 @@ export default function DishCard({
       <div className="flex flex-col sm:flex-row">
         <div className="relative aspect-[16/10] w-full sm:aspect-auto sm:w-56 sm:min-h-48 shrink-0 overflow-hidden rounded-t-xl sm:rounded-tr-none sm:rounded-l-xl bg-[#f7f7f5]">
           <RotatableImage key={`dish-card:${dish.id}`} src={dish.imageUrl || "/dishwisher-photo-placeholder.svg"} alt={dish.name} className="w-full h-full object-cover" storageKey={`dish-card:${dish.id}`} />
+          {!pending && !!dish.topPickCount && (
+            <div className="pointer-events-none absolute left-2 top-2 rounded-full bg-white/95 p-0.5">
+              <TopPickStamp count={dish.topPickCount} />
+            </div>
+          )}
         </div>
         <div className="min-w-0 flex-1 p-4">
           <div className="flex items-start justify-between gap-2">
@@ -94,10 +99,10 @@ export default function DishCard({
             {dish.price != null && <span className="font-semibold text-[#2d1f1a]">${dish.price.toFixed(2)}</span>}
           </div>
           {pending && dish.customRestaurantAddress && <p className="mt-1 text-xs text-[#78716c]">{dish.customRestaurantAddress}</p>}
-          {!pending && localUserRating > 0 && <p className="text-sm mt-2 text-[#0f766e]">Your rating: {localUserRating}/5</p>}
+          {!pending && localUserRating > 0 && <p className="text-sm mt-2 text-[#0f766e]">Your rating: {localUserRating}/5{localUserRating === 5 && isRecommended && <strong> · Your top pick</strong>}</p>}
           {Boolean(dish.friendRecommendations?.length) && <div className="mt-3 text-sm text-[#5b463f]"><p className="font-semibold">Friend opinions</p>{dish.friendRecommendations!.slice(0,2).map(f=><div key={f.id}><p>{f.name}{f.recommends?" recommends this":""}{f.rating!=null?` · ${f.rating}/5`:""}{!f.recommends&&f.rating==null&&!f.notes?" · Opinion not specified":""}</p>{f.notes&&<p className="text-xs">{f.notes}</p>}</div>)}{dish.friendRecommendations!.length>2&&<details><summary className="cursor-pointer text-[#0f766e]">+{dish.friendRecommendations!.length-2} more</summary>{dish.friendRecommendations!.slice(2).map(f=><div key={f.id}>{f.name}{f.recommends?" recommends this":""}{f.rating!=null?` · ${f.rating}/5`:""}{f.notes&&<p className="text-xs">{f.notes}</p>}</div>)}</details>}</div>}
           {dish.description && <p className="text-[#5b463f] text-sm mt-2 line-clamp-2">{dish.description}</p>}
-          <div className="flex items-center justify-between gap-2 mt-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 mt-3">
             {!pending && <WishFavoriteControls wishlisted={Boolean(isWishlisted)} favorited={Boolean(isFavorited)} recommended={Boolean(isRecommended)} onToggleWishlist={()=>onToggleWishlist?.(!isWishlisted)} onToggleFavorite={()=>onToggleFavorite?.(!isFavorited)} onToggleRecommended={onToggleRecommended ? ()=>onToggleRecommended(!isRecommended) : undefined} />}
             {special ? <div className="flex items-center gap-3">{onManageGeneral && <button type="button" className="min-h-11 text-sm font-semibold text-[#0f766e]" onClick={onManageGeneral}>{pending ? "Manage wish" : "Manage dish"}</button>}{onRemoveWish && <button type="button" className="min-h-11 text-sm text-[#b91c1c]" onClick={onRemoveWish}>Remove wish</button>}</div> : <button type="button" aria-expanded={isExpanded} onClick={()=>setIsExpanded(!isExpanded)} className="min-h-11 px-2 text-sm font-semibold text-[#0f766e]">{isExpanded ? "Less" : "Rate / details"}</button>}
           </div>

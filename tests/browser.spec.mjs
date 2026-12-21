@@ -101,10 +101,13 @@ test('create, edit and bookmark a restaurant dish through the UI', async ({page,
  const name='Form noodles '+info.project.name;
  await page.locator('#dish-name').fill(name);
  await page.getByPlaceholder('Pick an existing spot or type a new one').fill('Form test cafe');
+ await page.getByRole('button',{name:'Rate 5 out of 5',exact:true}).click();
+ await page.getByLabel('I recommend this dish',{exact:true}).check();
  await page.getByRole('button',{name:'Add Dish',exact:true}).click();
  await expect(page.getByRole('link',{name,exact:true})).toBeVisible();
  await page.getByLabel('More actions for '+name).click();
  await page.getByRole('button',{name:'Edit dish',exact:true}).click();
+ await expect(page.getByLabel('I recommend this dish',{exact:true})).toBeChecked();
  await page.locator('#dish-name').fill(name+' edited');
  await page.getByRole('button',{name:'Save Dish',exact:true}).click();
  const edited=name+' edited';
@@ -112,6 +115,31 @@ test('create, edit and bookmark a restaurant dish through the UI', async ({page,
  await page.reload();
  await expect(page.getByRole('link',{name:edited,exact:true})).toBeVisible();
  const card=page.locator('.panel-card').filter({has:page.getByRole('link',{name:edited,exact:true})});
+ const recommend=card.getByRole('button',{name:'Recommend',exact:true});
+ const stamp=card.getByRole('img',{name:'1 Top Pick',exact:true});
+ await expect(card).toContainText('Your rating: 5/5 · Your top pick');
+ await expect(stamp).toBeVisible();
+ const unmark=page.waitForResponse(r=>r.url().endsWith('/api/dishes/preferences'));
+ await recommend.click();
+ expect((await unmark).ok()).toBeTruthy();
+ await expect(stamp).toHaveCount(0);
+ await page.reload();
+ await expect(card).toContainText('Your rating: 5/5');
+ await expect(card).not.toContainText('Your top pick');
+ await expect(recommend).toHaveAttribute('aria-pressed','false');
+ await page.getByRole('link',{name:edited,exact:true}).click();
+ await page.getByLabel('I recommend this dish',{exact:true}).check();
+ const saved=page.waitForResponse(r=>r.url().endsWith('/api/dishes/preferences'));
+ await page.getByRole('button',{name:'Update Review'}).click();
+ expect((await saved).ok()).toBeTruthy();
+ await page.goto('/');
+ await expect(card).toContainText('Your top pick');
+ await card.getByRole('button',{name:'Rate / details'}).click();
+ await card.getByRole('button',{name:'Rate 4 out of 5'}).click();
+ await expect(card).toContainText('Your rating: 4/5');
+ await expect(stamp).toHaveCount(0);
+ await expect(card).not.toContainText('Your top pick');
+ await expect(recommend).toHaveAttribute('aria-pressed','true');
  const bookmark=card.getByRole('button',{name:'Want to try',exact:true});
  await bookmark.click();
  await expect(bookmark).toHaveAttribute('aria-pressed','true');
@@ -186,9 +214,133 @@ test('friend wishes appear among dishes and in Want to try',async ({page,request
  await expect(page.getByText('Want to try',{exact:true}).last()).toBeVisible();
  await page.getByRole('button',{name:'Manage wish',exact:true}).click();
  await expect(page.getByRole('heading',{name,exact:true})).toBeVisible();
- await page.getByRole('button',{name:'Discover',exact:true}).click();
- await expect(page.getByRole('heading',{name,exact:true})).toBeVisible();
+ const editedName=name+' with chili oil';
+ const originalHeading=page.getByRole('heading',{name,exact:true});
+ const editedHeading=page.getByRole('heading',{name:editedName,exact:true});
+ await page.getByRole('article').filter({has:originalHeading}).getByRole('button',{name:'Edit',exact:true}).click();
+ await page.getByLabel('Dish name',{exact:true}).fill(editedName);
+ await page.getByRole('button',{name:'Save wish',exact:true}).click();
+ await expect(editedHeading).toBeVisible();
+ for(const tab of ['Discover','My Collection']){
+  await page.getByRole('button',{name:tab,exact:true}).click();
+  await expect(page.getByRole('heading',{name:tab==='Discover'?'Dishes':'Wish List',exact:true})).toBeVisible();
+  await expect(editedHeading).toBeVisible();
+  await expect(originalHeading).toHaveCount(0);
+  await expect(page.getByText('Wish Alex recommends this · 5/5',{exact:true})).toBeVisible();
+ }
  await page.getByLabel('Account menu').click();
  await page.getByRole('button',{name:'Log out',exact:true}).click();
- await expect(page.getByRole('heading',{name,exact:true})).toHaveCount(0);
+ await expect(editedHeading).toHaveCount(0);
+ await page.getByRole("button",{name:"Discover",exact:true}).click();
+ await expect(editedHeading).toHaveCount(0);
+});
+
+test('five-star recommendations lead My Collection on narrow screens', async ({page},info)=>{
+ const email='picks-'+info.project.name+'-'+Date.now()+'@example.test';
+ const registration=await page.request.post('/api/auth/register',{data:{name:'Mobile reviewer',email,password:'test-only-password-123'}});
+ expect(registration.ok()).toBeTruthy();
+ for(const [name,rating] of [['Four stars',4],['Five stars',5]]){
+  const dish=await page.request.post('/api/dishes',{data:{name,rating,restaurantId:'custom-mobile',customRestaurantName:'Mobile cafe'}});
+  expect(dish.ok()).toBeTruthy();
+  const {id}=await dish.json();
+  if(rating===5){
+   // Give the top pick a lower community average than the four-star dish.
+   const other=await page.context().browser().newContext({baseURL:'https://localhost:3443',ignoreHTTPSErrors:true});
+   try {
+    expect((await other.request.post('/api/auth/register',{data:{name:'Second reviewer',email:'other-'+email,password:'test-only-password-123'}})).ok()).toBeTruthy();
+    expect((await other.request.post('/api/ratings',{data:{dishId:id,rating:1}})).ok()).toBeTruthy();
+   } finally {await other.close();}
+  }
+  const saved=await page.request.patch('/api/dishes/preferences',{data:{dishId:id,type:'recommended',value:true}});
+  expect(saved.ok()).toBeTruthy();
+ }
+ await page.setViewportSize({width:320,height:568});
+ await page.goto('/');
+ await page.getByRole('button',{name:'My Collection',exact:true}).click();
+ await page.getByRole('button',{name:'Recommended',exact:true}).click();
+ const cards=page.locator('.panel-card').filter({has:page.getByRole('link',{name:/^(Four|Five) stars$/})});
+ await expect(cards).toHaveCount(2);
+ await expect(cards.first()).toContainText('Your top pick');
+ await expect(cards.last()).not.toContainText('Your top pick');
+ await expect(cards.first().getByRole('img',{name:'1 Top Pick'})).toBeVisible();
+ await expect(cards.last().getByRole('img',{name:/Top Pick/})).toHaveCount(0);
+ const toggle=cards.first().getByRole('button',{name:'Recommend',exact:true});
+ await toggle.scrollIntoViewIfNeeded();
+ await expect(toggle).toBeInViewport();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test('photo library and camera upload through the app and recover from a failed save',async ({page},info)=>{
+ const email='photo-'+info.project.name+'-'+Date.now()+'@example.test';
+ expect((await page.request.post('/api/auth/register',{data:{name:'Photo tester',email,password:'test-only-password-123'}})).ok()).toBeTruthy();
+ await page.goto('/');
+ await page.getByRole('button',{name:'+ Add',exact:true}).click();
+ await page.getByRole('button',{name:'A dish at a restaurant'}).click();
+ await page.getByText('More details (optional)',{exact:true}).click();
+ // WebKit does not expose File bodies through Playwright's request.postDataBuffer().
+ // Read the JPEG signature in the page before forwarding the original request.
+ await page.evaluate(()=>{
+  const originalFetch=window.fetch.bind(window);
+  window.photoSignatures=[];
+  window.fetch=async (url,options)=>{
+   if(url==='/api/uploads'){
+    const bytes=await options.body.slice(0,3).arrayBuffer();
+    window.photoSignatures.push(Array.from(new Uint8Array(bytes)));
+   }
+   return originalFetch(url,options);
+  };
+ });
+ let attempts=0;
+ await page.route('**/api/uploads',async route=>{
+  const request=route.request();
+  expect(request.method()).toBe('POST');
+  expect(request.headers()['content-type']).toBe('image/jpeg');
+  attempts++;
+  if(attempts===1) return route.fulfill({status:502});
+  await route.fulfill({json:{fileUrl:'/dinner.png'}});
+ });
+ await page.locator('#imageUpload').setInputFiles('public/dinner.png');
+ await expect(page.getByText(/Couldn’t upload this photo/)).toBeVisible();
+ await expect(page.getByText(/CORS|bucket|IAM/)).toHaveCount(0);
+ await page.locator('#cameraUpload').setInputFiles('public/dinner.png');
+ await expect(page.getByRole('button',{name:'Remove photo'})).toBeVisible();
+ expect(attempts).toBe(2);
+ expect(await page.evaluate(()=>window.photoSignatures)).toEqual([[255,216,255],[255,216,255]]);
+});
+
+test('compact menus show ratings and passive Top Pick counts at 320px',async ({page},info)=>{
+ await page.setViewportSize({width:320,height:568});
+ const email='compact-'+info.project.name+'-'+Date.now()+'@example.test';
+ const cafe='Compact Cafe '+info.project.name+' '+Date.now();
+ expect((await page.request.post('/api/auth/register',{data:{name:'Menu tester',email,password:'test-only-password-123'}})).ok()).toBeTruthy();
+ const add=async data=>{
+  const response=await page.request.post('/api/dishes',{data:{restaurantId:'custom-compact',customRestaurantName:cafe,...data}});
+  expect(response.ok()).toBeTruthy();
+  return (await response.json()).id;
+ };
+ const id=await add({name:'Sesame toast',category:'Appetizer',rating:5,price:8,description:'With scallions'});
+ await add({name:'Ginger rice',category:'Entree',description:'Old description'});
+ expect((await page.request.patch('/api/dishes/preferences',{data:{dishId:id,type:'recommended',value:true}})).ok()).toBeTruthy();
+ await page.goto('/');
+ await page.getByRole('button',{name:'Menus',exact:true}).click();
+ const header=page.getByRole('button',{name:new RegExp(cafe)});
+ await expect(header).toHaveAttribute('aria-expanded','false');
+ await header.click();
+ const menu=page.locator('article').filter({has:header});
+ const toast=menu.getByRole('listitem').filter({hasText:'Sesame toast'});
+ await expect(menu.getByText('Sections are our best guess. Both sections and prices may be inaccurate.')).toBeVisible();
+ await expect(menu.getByRole('button',{name:/Top Pick/})).toHaveCount(0);
+ await expect(toast.getByRole('img',{name:'1 Top Pick',exact:true})).toBeVisible();
+ await expect(toast).toContainText('5.0');
+ await expect(toast.getByText('$8.00')).toBeHidden();
+ expect((await toast.boundingBox()).height).toBeLessThanOrEqual(64);
+ const rice=menu.getByRole('listitem').filter({hasText:'Ginger rice'});
+ await expect(rice).toContainText('Not yet rated');
+ await expect(rice.getByRole('img',{name:/Top Pick/})).toHaveCount(0);
+ await expect(rice.locator('details')).toHaveCount(0);
+ await toast.locator('summary').click();
+ await expect(menu.getByText(/With scallions|Old description/)).toHaveCount(0);
+ await expect(toast.getByText('$8.00')).toBeVisible();
+ await expect(menu.getByText(/prices may be inaccurate/)).toHaveCount(1);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });

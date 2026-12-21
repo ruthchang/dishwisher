@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="400" height="400">
+  <defs>
+    <filter id="ink" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".22" numOctaves="3" seed="4" result="rough"/>
+      <feDisplacementMap in="SourceGraphic" in2="rough" scale="3.4" xChannelSelector="R" yChannelSelector="G" result="print"/>
+      <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="9"/>
+      <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 7 -1.25"/>
+      <feComposite in="print" operator="in"/>
+    </filter>
+    <path id="arc" d="M43 100a57 57 0 0 1 114 0"/>
+  </defs>
+  <g fill="#096e66" stroke="#096e66" filter="url(#ink)">
+    <path fill="none" stroke-width="7.5" d="M99 7C149 5 194 47 193 99S151 192 101 193C49 195 6 151 7 100S47 8 99 7Z"/>
+    <text font-family="Arial, sans-serif" font-size="26" font-weight="900" stroke-width="2.6" stroke-linejoin="round" letter-spacing="1.3"><textPath href="#arc" startOffset="50%" text-anchor="middle">TOP PICK</textPath></text>
+    <path d="M100 165C83 153 46 128 46 101C46 70 78 60 100 83C121 60 154 70 154 101C154 127 120 153 100 165Z"/>
+  </g>
+</svg>

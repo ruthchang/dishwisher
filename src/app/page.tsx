@@ -74,14 +74,6 @@ export default function Home() {
   const preferenceRequestVersionRef = useRef<Record<string, number>>({});
 
   useEffect(() => {
-    const bootstrap = async () => {
-      await Promise.allSettled([fetchCurrentUser(), loadData()]);
-      setMounted(true);
-    };
-    bootstrap();
-  }, []);
-
-  useEffect(() => {
     dishPreferencesRef.current = dishPreferences;
   }, [dishPreferences]);
 
@@ -92,7 +84,7 @@ export default function Home() {
     setCurrentUser(data.user || null);
   };
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     const version = ++dataRequestVersion.current;
     const response = await fetch("/api/data");
     if (!response.ok) return;
@@ -112,7 +104,15 @@ export default function Home() {
     setAllCategories(data.categories || []);
     setAllCuisines(data.cuisines || []);
     setAllTags(data.tags || []);
-  };
+  }, []);
+
+  useEffect(() => {
+    const bootstrap = async () => {
+      await Promise.allSettled([fetchCurrentUser(), loadData()]);
+      setMounted(true);
+    };
+    bootstrap();
+  }, [loadData]);
 
   // Re-read the collection when navigating back from Friends or General dishes.
   const previousView = useRef(collectionView);
@@ -123,7 +123,7 @@ export default function Home() {
     if (["main", "wishes", "favorites", "recommended"].includes(collectionView)) {
       void loadData();
     }
-  }, [collectionView, currentUser]);
+  }, [collectionView, currentUser, loadData]);
 
   const allDishes = currentUser ? collectionDishes : userDishes;
 
@@ -255,7 +255,9 @@ export default function Home() {
       const payload = await response.json().catch(() => ({}));
       throw new Error(payload.error || "Could not save dish.");
     }
-    await loadData();
+    if (updatedDish.rating !== (userRatings[updatedDish.id] ?? 0)) {
+      await handleRateDish(updatedDish.id, updatedDish.rating);
+    }
     setEditingDish(null);
     return updatedDish.id;
   };
@@ -265,13 +267,14 @@ export default function Home() {
     preferences: { wishlisted: boolean; favorited: boolean; recommended?: boolean }
   ) => {
     for (const [type, value] of Object.entries(preferences) as Array<
-      ["wishlisted" | "favorited", boolean]
+      ["wishlisted" | "favorited" | "recommended", boolean]
     >) {
-      await fetch("/api/dishes/preferences", {
+      const saved = await fetch("/api/dishes/preferences", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ dishId, type, value }),
       });
+      if (!saved.ok) throw new Error("Could not save your dish preferences.");
     }
     await loadData();
   };
@@ -353,6 +356,7 @@ export default function Home() {
             recommended: Boolean(payload.recommended),
           },
         }));
+        if (type === "recommended") void loadData();
       }
     } catch {
       if (preferenceRequestVersionRef.current[pendingKey] === nextVersion) {
@@ -362,7 +366,7 @@ export default function Home() {
         }));
       }
     }
-  }, [currentUser]);
+  }, [currentUser, loadData]);
 
   const wishlistedDishes = useMemo(
     () =>
@@ -443,7 +447,13 @@ export default function Home() {
     }
     switch (sortBy) {
       case "rating-desc":
-        result.sort((a, b) => b.rating - a.rating);
+        result.sort((a, b) => {
+          if (collectionView === "recommended") {
+            const topPicks = Number(userRatings[b.id] === 5) - Number(userRatings[a.id] === 5);
+            if (topPicks) return topPicks;
+          }
+          return b.rating - a.rating;
+        });
         break;
       case "rating-asc":
         result.sort((a, b) => a.rating - b.rating);
@@ -471,7 +481,7 @@ export default function Home() {
     return result;
   }, [
     sourceDishes,
-    friendFilter,friendId,userRatings,
+    friendFilter,friendId,userRatings,collectionView,
     displayMode,
     searchQuery,
     selectedCategories,
@@ -708,13 +718,6 @@ export default function Home() {
                   <MenuView
                     dishes={filteredAndSortedDishes.filter(dish => !dish.pendingWish && !(dish.cuisine && !dish.restaurantId && !dish.customRestaurantName))}
                     restaurantsById={userRestaurants}
-                    dishPreferences={dishPreferences}
-                    onToggleWishlist={(dishId, value) =>
-                      updateDishPreference(dishId, "wishlisted", value)
-                    }
-                    onToggleFavorite={(dishId, value) =>
-                      updateDishPreference(dishId, "favorited", value)
-                    }
                   />
                   {filteredAndSortedDishes.filter(dish => dish.pendingWish || (dish.cuisine && !dish.restaurantId && !dish.customRestaurantName)).map(renderDishCard)}
                   </div>
@@ -813,13 +816,6 @@ export default function Home() {
                   <MenuView
                     dishes={filteredAndSortedDishes.filter(dish => !dish.pendingWish && !(dish.cuisine && !dish.restaurantId && !dish.customRestaurantName))}
                     restaurantsById={userRestaurants}
-                    dishPreferences={dishPreferences}
-                    onToggleWishlist={(dishId, value) =>
-                      updateDishPreference(dishId, "wishlisted", value)
-                    }
-                    onToggleFavorite={(dishId, value) =>
-                      updateDishPreference(dishId, "favorited", value)
-                    }
                   />
                   {filteredAndSortedDishes.filter(dish => dish.pendingWish || (dish.cuisine && !dish.restaurantId && !dish.customRestaurantName)).map(renderDishCard)}
                   </div>
@@ -848,6 +844,8 @@ export default function Home() {
             ? {
                 wishlisted: Boolean(dishPreferences[editingDish.id]?.wishlisted),
                 favorited: Boolean(dishPreferences[editingDish.id]?.favorited),
+                recommended: Boolean(dishPreferences[editingDish.id]?.recommended),
+                myRating: userRatings[editingDish.id] ?? 0,
               }
             : undefined
         }

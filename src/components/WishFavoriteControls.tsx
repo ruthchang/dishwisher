@@ -27,7 +27,7 @@ export default function WishFavoriteControls({
     <div className={`flex items-center gap-0 ${className}`}>
       <ForkWishIcon active={wishlisted} onClick={onToggleWishlist} />
       <FavoritePlateIcon active={favorited} onClick={onToggleFavorite} />
-      <KnifeIcon active={recommended} onClick={onToggleRecommended} />
+      {onToggleRecommended && <KnifeIcon active={recommended} onClick={onToggleRecommended} />}
     </div>
   );
 }
