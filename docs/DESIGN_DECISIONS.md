@@ -43,4 +43,4 @@ The owner approved a public, anonymous Top Pick total on shared dishes. Count ex
 
 ## Compact restaurant menus
 
-Menus are quick ordering guides. The small ink stamp shows the live count only. Keep endorsement actions on dish cards and forms. Show the name, average rating and review count or an unrated state. Expand a row for available photos, descriptions and prices with a price caveat. The current preview labels sections as estimated only when multiple groups are shown. Category assignments remain unchanged.
+Menus are quick ordering guides. The small ink stamp shows the live count only. Keep endorsement actions on dish cards and forms. Show the name, average rating and review count or an unrated state. Expand a row only for available photos and prices. Leave descriptions out of menus. Show one caution per expanded restaurant covering only visible section headings and available prices. Category assignments remain unchanged.

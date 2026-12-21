@@ -38,7 +38,7 @@ function sortCategories(categories: string[]): string[] {
 }
 
 function MenuItem({ dish }: { dish: Dish }) {
-  const hasDetails = Boolean(dish.description || dish.imageUrl || dish.price != null);
+  const hasDetails = Boolean(dish.imageUrl || dish.price != null);
   const summary = (
     <span className="flex min-h-11 w-full items-center gap-2 py-1.5">
       <span className="min-w-0 flex-1">
@@ -77,9 +77,8 @@ function MenuItem({ dish }: { dish: Dish }) {
         </summary>
         <div className="space-y-2 pb-3 text-sm text-[#5b463f]">
           {dish.price != null && (
-            <p className="text-xs"><strong>${dish.price.toFixed(2)}</strong> · Price may have changed.</p>
+            <p className="text-xs"><strong>${dish.price.toFixed(2)}</strong></p>
           )}
-          {dish.description && <p className="break-words">{dish.description}</p>}
           {dish.imageUrl && (
             <div className="aspect-video max-w-xs overflow-hidden rounded-md">
               <RotatableImage src={dish.imageUrl} alt={dish.name} className="h-full w-full object-cover" storageKey={`menu:${dish.id}`} />
@@ -122,6 +121,8 @@ export default function MenuView({
         );
 
         const categories = sortCategories(Object.keys(dishesByCategory));
+        const hasPrices = restaurantDishes.some(dish => dish.price != null);
+        const hasSections = categories.length > 1;
         const yelpUrl = restaurantDishes.find((dish) => dish.yelpBusinessUrl)?.yelpBusinessUrl;
 
         return (
@@ -162,12 +163,18 @@ export default function MenuView({
                     )}
                   </p>
                 )}
-                {categories.length > 1 && (
-                  <p className="pt-2 text-xs text-[#665953]">Sections are estimated.</p>
+                {(hasSections || hasPrices) && (
+                  <p className="pt-2 text-xs text-[#665953]">
+                    {hasSections && hasPrices
+                      ? "Sections are our best guess. Both sections and prices may be inaccurate."
+                      : hasSections
+                        ? "Sections are our best guess and may be inaccurate."
+                        : "Prices may be inaccurate."}
+                  </p>
                 )}
                 {categories.map(category => (
                   <section key={category}>
-                    {categories.length > 1 && (
+                    {hasSections && (
                       <h3 className="border-b border-[#d6d3d1] pb-1 pt-3 text-xs font-bold uppercase tracking-wider text-[#0f766e]">
                         {category === "Uncategorized" ? "Other dishes" : category}
                       </h3>

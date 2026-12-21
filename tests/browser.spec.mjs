@@ -311,7 +311,7 @@ test('photo library and camera upload through the app and recover from a failed 
 test('compact menus show ratings and passive Top Pick counts at 320px',async ({page},info)=>{
  await page.setViewportSize({width:320,height:568});
  const email='compact-'+info.project.name+'-'+Date.now()+'@example.test';
- const cafe='Compact Cafe '+info.project.name;
+ const cafe='Compact Cafe '+info.project.name+' '+Date.now();
  expect((await page.request.post('/api/auth/register',{data:{name:'Menu tester',email,password:'test-only-password-123'}})).ok()).toBeTruthy();
  const add=async data=>{
   const response=await page.request.post('/api/dishes',{data:{restaurantId:'custom-compact',customRestaurantName:cafe,...data}});
@@ -319,7 +319,7 @@ test('compact menus show ratings and passive Top Pick counts at 320px',async ({p
   return (await response.json()).id;
  };
  const id=await add({name:'Sesame toast',category:'Appetizer',rating:5,price:8,description:'With scallions'});
- await add({name:'Ginger rice',category:'Entree'});
+ await add({name:'Ginger rice',category:'Entree',description:'Old description'});
  expect((await page.request.patch('/api/dishes/preferences',{data:{dishId:id,type:'recommended',value:true}})).ok()).toBeTruthy();
  await page.goto('/');
  await page.getByRole('button',{name:'Menus',exact:true}).click();
@@ -328,7 +328,7 @@ test('compact menus show ratings and passive Top Pick counts at 320px',async ({p
  await header.click();
  const menu=page.locator('article').filter({has:header});
  const toast=menu.getByRole('listitem').filter({hasText:'Sesame toast'});
- await expect(menu.getByText('Sections are estimated.')).toBeVisible();
+ await expect(menu.getByText('Sections are our best guess. Both sections and prices may be inaccurate.')).toBeVisible();
  await expect(menu.getByRole('button',{name:/Top Pick/})).toHaveCount(0);
  await expect(toast.getByRole('img',{name:'1 Top Pick',exact:true})).toBeVisible();
  await expect(toast).toContainText('5.0');
@@ -339,8 +339,8 @@ test('compact menus show ratings and passive Top Pick counts at 320px',async ({p
  await expect(rice.getByRole('img',{name:/Top Pick/})).toHaveCount(0);
  await expect(rice.locator('details')).toHaveCount(0);
  await toast.locator('summary').click();
- await expect(toast.getByText('With scallions')).toBeVisible();
+ await expect(menu.getByText(/With scallions|Old description/)).toHaveCount(0);
  await expect(toast.getByText('$8.00')).toBeVisible();
- await expect(toast.getByText(/Price may have changed/)).toBeVisible();
+ await expect(menu.getByText(/prices may be inaccurate/)).toHaveCount(1);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
